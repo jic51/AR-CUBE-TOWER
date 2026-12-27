@@ -7,6 +7,7 @@ Registro de trabajo del proyecto. Se actualiza al cierre de cada sesión.
 **Guía de pruebas en dispositivo:** [`COMO-PROBAR-EN-EL-TELEFONO.md`](COMO-PROBAR-EN-EL-TELEFONO.md) — pasos concretos, sin consola
 **Guía de mudanza fuera de OneDrive:** [`COMO-MOVER-EL-PROYECTO.md`](COMO-MOVER-EL-PROYECTO.md)
 **Guía de la keystore de Android:** [`COMO-CREAR-LA-KEYSTORE.md`](COMO-CREAR-LA-KEYSTORE.md) — crearla y, sobre todo, respaldarla
+**Qué falta para publicar:** sección *MVP — qué falta para publicar*, más abajo
 
 ---
 
@@ -39,6 +40,59 @@ Recopiladas el 2026-10-10 de cinco secciones distintas de esta bitácora. **Ning
 | D7 | **Orden de los cubos:** aleatorio por partida o secuencia con semilla por nivel | Ideas de cubos — final de la sección | Condiciona si algún día puede haber competición justa entre jugadores |
 | D8 | **Las mezclas de cubos de V2/V3** (agua+fuego, nube, gelatina…) | Ideas de cubos | Varias cambian el equilibrio; revisarlas en conjunto, no una a una |
 | D9 | **Cuándo se hace la grabación con fondo difuminado** | Propuestas del 2026-09-28, nº 4 | Recomendado dejarlo para después del lanzamiento |
+| **D10** | **Qué muestra el anuncio el día del lanzamiento** (anunciante real · red de terceros · autopromoción) | Hallazgo **N8**, 2026-12-27 | **Bloquea el MVP.** La recompensa por anuncio y el rescate dependen de que el anuncio muestre algo |
+
+---
+
+## MVP — qué falta para publicar (2026-12-27)
+
+Recuento pedido por el usuario. **MVP = la app publicada en Google Play y la landing viva y cierta**, nada más. Todo lo que no haga falta para eso queda fuera, y está dicho abajo cuáles son para que nadie los vuelva a meter sin decidirlo.
+
+**Fuera del MVP, explícitamente:** modo sin fin · los 4 comodines nuevos · las mezclas de cubos V2/V3 · la grabación con fondo difuminado (F6) · cuentas de usuario · tabla global de récords · insignias · menú de usuario (F2) · HMAC del guardado (hallazgo 11) · revisión de los legales por abogado.
+
+### A. Bloqueantes duros — sin esto Play no acepta la app
+
+| # | Qué falta | Tamaño | Estado |
+|---|---|---|---|
+| A1 | **Keystore propia y su respaldo** | 15 min | Guía lista, pendiente de ejecutar |
+| A2 | **Ícono de la app** — verificado el 2026-12-27: `m_BuildTargetIcons: []`, no hay ninguno, ni el de Unity por defecto configurado para Android | ½ día de diseño | No empezado |
+| A3 | **Activar GitHub Pages** — Play exige una URL de política de privacidad que funcione, y hoy los documentos están en el repositorio pero puede que no servidos | 2 min | Settings → Pages → `main` → `/docs` |
+| A4 | **Formulario Data Safety** y cuestionario de clasificación de contenido | 1–2 h | Hallazgo bloqueante 4 |
+| A5 | **Ficha de Play**: mínimo 2 capturas de teléfono, gráfico destacado de 1024×500, descripción corta y larga | 1 día | No empezado |
+| A6 | **Target SDK fijo** en lugar de `Automatic` | 5 min | `AndroidTargetSdkVersion: 0` |
+| A7 | **Compilar y probar en dispositivo** | **2–4 sesiones** | Ver abajo |
+
+**A7 es el que manda en el calendario, y conviene no subestimarlo.** Hay **cinco sesiones seguidas de código que nadie ha compilado nunca**: 26, 27, 28 y 30 de septiembre y 11 de octubre, todas cerradas con "sin compilar ni probar". Encima van las ocho pruebas P1–P8. Y hay una tercera capa que no está en ninguna lista: **los 40 niveles se rediseñaron el 2026-09-22 y solo se han visto jugados los primeros seis.** Que el nivel 27 sea posible es, hoy, una suposición.
+
+### B. Se puede publicar sin ellos, pero no se debería
+
+| # | Qué falta | Tamaño | Por qué cuenta |
+|---|---|---|---|
+| B1 | **Sonido: cero líneas** en todo `Assets/Scripts` | 1–2 sesiones | Un juego mudo se lee como roto, no como minimalista. Mínimo viable: colocar, caer, ganar, perder, botón |
+| B2 | **Las 3 pantallas en uGUI** (menú principal, pausa, selección de niveles) | 2–3 sesiones | El menú principal es lo primero que se ve y hoy no muestra monedas, gemas ni vidas, ni da acceso a nada (V5). La app y la landing parecerían dos productos distintos |
+| B3 | **Pantalla de Settings (F1)** | va dentro de B2 | Sin ella no hay silenciar el sonido ni borrar los datos desde el juego |
+| B4 | **Qué muestra el anuncio el día del lanzamiento** — hallazgo **N8** | decisión primero | La recompensa por anuncio y el rescate son piezas centrales, no un extra apagable |
+| B5 | Sacar `DEMO_KEY` y `TestAdConfig` de la escena de producción | 30 min | Va con B4 |
+| B6 | Imágenes con licencia dudosa — hallazgo **N7** | 1 h + el retículo | Se desploma a dos archivos si se hace después de B2 |
+
+### C. Barato, y con efecto real — hacer de paso
+
+| # | Qué | Tamaño |
+|---|---|---|
+| C1 | **ARCore Depth de *Required* a *Optional*** — hoy recorta el catálogo de teléfonos a cambio de una función que el juego no usa en ninguna parte (N3) | 1 min |
+| C2 | Activar R8 | 5 min + volver a probar |
+| C3 | Quitar los `DEBUG_` del binario (12), el log de la API key (19), el campo `fechaNacimiento` (13), la guarda de `null` en `LayeredAds` (N2) y el límite de nombre de usuario (15) | 1 h los cinco |
+| C4 | `PlayerPrefs.DeleteAll()` → borrar solo nuestras claves (18) | 20 min |
+
+### Cuánto falta, en números
+
+**Entre 8 y 12 sesiones de trabajo** haciendo A + B + C, repartidas así: A7 (probar) de 2 a 4, B1 (sonido) de 1 a 2, B2+B3 (pantallas) de 2 a 3, A5 (ficha y capturas) 1, y todo lo demás junto cabe en 1.
+
+**Hay un atajo: 5–7 sesiones** si se publica con las tres pantallas viejas, saltando B2 y B3. Lo que se paga por él: el menú principal sigue sin mostrar los recursos, no hay Settings ni forma de silenciar el juego, la dependencia de PNG con licencia dudosa se queda, y la landing promete un acabado que la app no tiene. **Recomendación: no tomar el atajo**, porque las tres pantallas que faltan son justamente la primera impresión.
+
+**Lo más barato con más efecto, para hacer ya:** A3 (activar Pages, 2 minutos, desbloquea el único hallazgo que bloquea el lanzamiento) y C1 (Depth a *Optional*, 1 minuto, devuelve teléfonos al catálogo).
+
+**Lo que falta de la landing** es poco: está escrita y maquetada. Activar Pages (A3) y, cuando exista el acabado nuevo, las capturas reales y las ilustraciones de vidas, gemas y monedas (F11). La landing no bloquea nada de la app salvo por la URL de privacidad.
 
 ---
 
@@ -65,7 +119,7 @@ Reverificado contra el código real el 2026-09-21. Los cuatro siguen abiertos.
 | 3 | **Toggle de idioma** — cero ocurrencias de idioma/language/localization en todo `Assets/Scripts` | `PanelConfiguracion.cs` | **Aplazado** — decisión del 2026-09-21: la interfaz queda solo en inglés por ahora |
 | 4 | Verificar en dispositivo que el bug de destrucción en cascada quedó resuelto | `CuboInteligente.cs:251-253` | Umbral presente (`caída > 3× la altura del cubo` **y** `velocidad > 2 m/s`), falta probar |
 | 5 | **La mira se pone verde apuntando al lateral de un cubo** — el color solo depende de si el cubo llegó a su posición, nunca de *dónde* apunta; el raycast acepta cualquier cara porque no mira `golpe.normal`. **Decidido el 2026-09-22:** verde solo en la cara de arriba; en un lateral la mira queda roja, pero el jugador puede soltar igual (con su riesgo) | `GruaController.cs` | ✅ Resuelto el 2026-09-26, sin probar |
-| 6 | **Licencias de imágenes** — hay imágenes de icons8, pngegg y Pngtree en `Assets/Imagenes`. Esos sitios suelen exigir atribución o licencia de pago para uso comercial, o prohíben ese uso. Riesgo de retirada en Play Store | `Assets/Imagenes/` | Detectado el 2026-09-22 — sustituir dentro del rediseño visual |
+| 6 | **Licencias de imágenes** — hay imágenes de icons8, pngegg y Pngtree en `Assets/Imagenes`. Esos sitios suelen exigir atribución o licencia de pago para uso comercial, o prohíben ese uso. Riesgo de retirada en Play Store | `Assets/Imagenes/` | Detectado el 2026-09-22 — **alcance real medido el 2026-12-27, mucho menor de lo temido: ver hallazgo N7** |
 
 ### Modo sin fin (Endless / Survivor) — propuesta sin aprobar (2026-09-27)
 
@@ -199,7 +253,7 @@ Reverificado el 2026-09-21: las siete siguen en pie, ninguna se ha regresado.
 
 ### Pendiente — Seguridad
 
-25 hallazgos totales (19 de la auditoría + 6 nuevos del 2026-09-21). De ellos, 7 están resueltos en código (1, 2, 3, 5, 6, 16, 17), 3 cerrados como riesgo asumido (7, 14, N1) y 1 es informativo (N5): **quedan 14 abiertos**, y el hallazgo 4 es el único que todavía bloquea el lanzamiento. Todas las referencias `archivo:línea` fueron reverificadas el 2026-09-21 contra el código de `main`.
+27 hallazgos totales (19 de la auditoría + 8 nuevos, N1–N8). De ellos, 7 están resueltos en código (1, 2, 3, 5, 6, 16, 17), 3 cerrados como riesgo asumido (7, 14, N1) y 1 es informativo (N5): **quedan 16 abiertos**, y el hallazgo 4 es el único que todavía bloquea el lanzamiento. Todas las referencias `archivo:línea` fueron reverificadas el 2026-09-21 contra el código de `main`.
 
 #### Bloqueantes
 
@@ -235,7 +289,9 @@ Reverificado el 2026-09-21: las siete siguen en pie, ninguna se ha regresado.
 | 18 | `PlayerPrefs.DeleteAll()` borra claves de terceros | `PanelConfiguracion.cs:160` | Pendiente — confirmado |
 | 19 | Log de API key visible en Logcat de producción | `LayeredAds.cs:52` | Pendiente — confirmado. Imprime los primeros 8 caracteres en cualquier build |
 
-#### Hallazgos nuevos — 2026-09-21
+#### Hallazgos nuevos (N1–N8)
+
+N1–N6 del 2026-09-21; N7 y N8 del 2026-12-27.
 
 | # | Hallazgo | Archivo:Línea | Severidad |
 |---|---|---|---|
@@ -245,6 +301,8 @@ Reverificado el 2026-09-21: las siete siguen en pie, ninguna se ha regresado.
 | **N4** | El hallazgo 9 estaba parcialmente mal: **`stripEngineCode: 1` ya está activo**. Lo que de verdad falta, leído del asset: `AndroidTargetSdkVersion: 0` (Automatic), `AndroidMinifyRelease: 0` (sin R8) y `androidUseCustomKeystore: 0` (firma con la keystore de debug). El ID de aplicación y el `companyName` **ya quedaron resueltos** el 2026-09-21 — ver *Decisión: identificador de la aplicación* | `ProjectSettings.asset:184-189,292,298` | Alto — parcialmente resuelto |
 | **N5** | No existe ningún `AndroidManifest.xml` propio en el repo: Unity genera el suyo en cada build. No es un fallo, pero conviene saberlo antes de la ficha de Play, porque declarar permisos a mano exigirá crear uno en `Assets/Plugins/Android/` | — | Informativo |
 | **N6** | **El proyecto vive dentro de OneDrive** (`C:\Users\remod\OneDrive\Documents\JoseCastro\APPS\AR-CUBE-TOWER`), según la ruta del APK en el log del 2026-09-21. Unity y la sincronización en la nube se llevan mal: OneDrive intenta subir `Library/` y `Temp/` —decenas de miles de archivos que Unity reescribe constantemente—, lo que provoca bloqueos de archivo a media compilación, importaciones corruptas y builds más lentos. Que un build haya tardado 20 minutos encaja | Entorno de desarrollo | **En curso** — mudanza a `C:\Dev\AR-CUBE-TOWER` documentada en [`COMO-MOVER-EL-PROYECTO.md`](COMO-MOVER-EL-PROYECTO.md) |
+| **N7** | **El problema de licencias de imágenes (tarea 6) es mucho más pequeño de lo que parecía.** Medido por GUID contra escenas, prefabs y materiales, no por nombre de archivo. De los 7 archivos sueltos de `Assets/Imagenes/`: **5 no los usa nadie** —`icons8-circled-record`, `icons8-square-border`, `icons8-target`, `pngegg.png`, `pngegg 1.png`— y se borran sin tocar código; `icons8-focus-100.png` es **el retículo** (`ReticuloMat.mat` → `Reticulo.prefab`), se ve en cada partida y hay que sustituirlo; la estrella de Pngtree solo la usa `TestAdConfig.asset`, que sale de la escena de producción por el hallazgo 10 y se la lleva con ella. Aparte, las **20 de `Assets/Imagenes/ICONS/` sí están todas en uso**, pero sirven a las tres pantallas que siguen en uGUI y a dos prefabs: migrarlas a UI Toolkit, donde los iconos se dibujan con `Painter2D` (`Iconos.cs`), deja la dependencia de PNG en **dos archivos** —`moneda.png` (`PrefabMoneda`) y el retículo—. Conclusión: la tarea 6 deja de depender del rediseño visual completo | `Assets/Imagenes/` | Alto → **reducido a dos archivos** |
+| **N8** | **No hay ningún anunciante real, y la economía depende de los anuncios.** El SDK se inicializa con `layeredApiKey: DEMO_KEY` (hallazgo 10, confirmado en `ARTowerGame.unity:6790`) y el único anuncio que existe es `TestAdConfig.asset`, con la marca de prueba `WWW.DENTACCEPT.COM`. Pero las recompensas por ver anuncios (50/35/20/10 monedas) y **el rescate tras perder** son piezas centrales del juego: no son un extra que se pueda apagar. El día del lanzamiento el anuncio tiene que mostrar *algo*. Son tres salidas posibles y ninguna está decidida: (a) conseguir un anunciante antes de publicar, (b) lanzar con una red de anuncios de terceros en vez del sistema propio, (c) lanzar con autopromoción —anuncios del propio juego— y mantener la recompensa. No es un fallo de código: es la decisión de producto que falta para que el MVP sea coherente | `ARTowerGame.unity:6790`, `TestAdConfig.asset` | **Bloqueante de producto** |
 
 ### Pendiente — Pruebas en dispositivo
 
@@ -280,8 +338,8 @@ P1–P6 son los flujos de la auditoría de seguridad, confirmados leyendo el có
 - ~~Decidir el `applicationIdentifier` definitivo~~ ✅ `io.github.jic51.arcubetower` — ver *Decisión: identificador de la aplicación*
 - ~~`companyName` real en lugar de `DefaultCompany`~~ ✅ `jic51`
 - **Keystore de Android — urgente**, ya no es solo requisito de publicación: la firma de debug provocó el fallo de instalación del 2026-09-21. Crearla **y respaldarla fuera de la máquina**: perder la keystore de producción tras publicar significa no poder actualizar la app nunca más. **Pasos en [`COMO-CREAR-LA-KEYSTORE.md`](COMO-CREAR-LA-KEYSTORE.md) (2026-11-25)**, pendiente de ejecutar en Unity
-- Ícono de la app
-- Capturas de pantalla para la ficha
+- Ícono de la app — **confirmado el 2026-12-27: no hay ninguno.** `ProjectSettings.asset` tiene `m_BuildTargetIcons: []`
+- Capturas de pantalla para la ficha — **faltan también el gráfico destacado de 1024×500 y las descripciones**, que Play exige y no estaban listados
 - Política de privacidad y Terms: ✅ **borrador** en `docs/` (2026-09-22), con la ley aplicable ya fijada en **Utah** (2026-10-10). Pendiente de revisión por un abogado y de activar GitHub Pages. Falta el formulario Data Safety en Play Console
 - Landing: ✅ `docs/index.html`, se publica con GitHub Pages en https://jic51.github.io/AR-CUBE-TOWER/
 - Optimización de build: R8 activo y target SDK fijo en lugar de Automatic
@@ -418,6 +476,20 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 ---
 
 ## Sesiones
+
+### 2026-12-27 — Recuento del MVP y dos hallazgos
+
+Sin cambios de código. El usuario pidió saber **cuánto falta para el MVP completo, contando la landing y la app**. El resultado está arriba, en *MVP — qué falta para publicar*: entre 8 y 12 sesiones, mandadas por las pruebas en dispositivo.
+
+**Dos hallazgos nuevos, los dos de medir en vez de suponer.**
+
+**N7 — el problema de las licencias de imágenes era mucho más pequeño.** La tarea 6 llevaba desde el 2026-09-22 anotada como "sustituir dentro del rediseño visual", es decir, atada a lo más caro que queda por hacer. Medido por GUID —no por nombre de archivo, que en Unity no prueba nada porque las escenas referencian por GUID—, resulta que **5 de los 7 archivos sospechosos no los usa nadie**: se borran y ya. De los dos restantes, uno es el retículo y el otro se va solo cuando salga el anuncio de prueba de la escena. Las 20 de `ICONS/` sí están en uso, pero sirven a las tres pantallas que siguen en uGUI, y esas pantallas ya iban a migrarse a UI Toolkit, donde los iconos se dibujan con `Painter2D`. La tarea deja de depender del rediseño completo.
+
+**N8 — no hay anunciante, y eso no estaba escrito en ninguna parte.** El sistema de anuncios AR está construido, probado en vídeo y es de lo mejor del proyecto. Pero sirve un único anuncio de prueba, de una marca inventada, con `DEMO_KEY`. Lo que lo convierte en bloqueante y no en pendiente: las recompensas por anuncio y **el rescate tras perder** son piezas centrales del juego, no un extra que se pueda apagar mientras se consigue un anunciante. Hay tres salidas (anunciante real, red de terceros, o autopromoción) y ninguna está decidida.
+
+**Verificado de paso:** `m_BuildTargetIcons: []` — la app no tiene ícono de ningún tipo. Y a la lista de la ficha de Play le faltaban el gráfico destacado de 1024×500 y las descripciones, que son obligatorios.
+
+**No se pudo verificar desde aquí si GitHub Pages está activo:** la red de esta sesión no permite llegar a `jic51.github.io` ni a esa ruta de la API de GitHub. Se comprueba en un segundo abriendo https://jic51.github.io/AR-CUBE-TOWER/ en el navegador.
 
 ### 2026-11-25 — Guía de la keystore, y un agujero en el `.gitignore`
 
