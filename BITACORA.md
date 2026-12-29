@@ -40,7 +40,7 @@ Recopiladas el 2026-10-10 de cinco secciones distintas de esta bitácora. **Ning
 | D7 | **Orden de los cubos:** aleatorio por partida o secuencia con semilla por nivel | Ideas de cubos — final de la sección | Condiciona si algún día puede haber competición justa entre jugadores |
 | D8 | **Las mezclas de cubos de V2/V3** (agua+fuego, nube, gelatina…) | Ideas de cubos | Varias cambian el equilibrio; revisarlas en conjunto, no una a una |
 | D9 | **Cuándo se hace la grabación con fondo difuminado** | Propuestas del 2026-09-28, nº 4 | Recomendado dejarlo para después del lanzamiento |
-| **D10** | **Qué muestra el anuncio el día del lanzamiento** (anunciante real · red de terceros · autopromoción) | Hallazgo **N8**, 2026-12-27 | **Bloquea el MVP.** La recompensa por anuncio y el rescate dependen de que el anuncio muestre algo |
+| ~~D10~~ | ~~Qué muestra el anuncio el día del lanzamiento~~ | ✅ **Cerrada el 2026-12-29: autopromoción.** Se lanza con anuncios del propio juego, manteniendo la recompensa. Ni red de terceros (rompería la política de privacidad) ni esperar a un anunciante | |
 
 ---
 
@@ -54,9 +54,9 @@ Recuento pedido por el usuario. **MVP = la app publicada en Google Play y la lan
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|
-| A1 | **Keystore propia y su respaldo** | 15 min | Guía lista, pendiente de ejecutar |
+| A1 | **Keystore propia y su respaldo** | 15 min | ✅ **Creada el 2026-12-29** en el Mac, alias `arcubetower`, fuera de la carpeta del proyecto. **Falta el respaldo** — pasos en la guía |
 | A2 | **Ícono de la app** — verificado el 2026-12-27: `m_BuildTargetIcons: []`, no hay ninguno, ni el de Unity por defecto configurado para Android | ½ día de diseño | No empezado |
-| A3 | **Activar GitHub Pages** — Play exige una URL de política de privacidad que funcione, y hoy los documentos están en el repositorio pero puede que no servidos | 2 min | Settings → Pages → `main` → `/docs` |
+| A3 | ~~Activar GitHub Pages~~ | — | ✅ **Verificado vivo el 2026-12-29** en https://jic51.github.io/AR-CUBE-TOWER/, con Privacy y Terms en el menú. La URL de privacidad que exige Play ya existe |
 | A4 | **Formulario Data Safety** y cuestionario de clasificación de contenido | 1–2 h | Hallazgo bloqueante 4 |
 | A5 | **Ficha de Play**: mínimo 2 capturas de teléfono, gráfico destacado de 1024×500, descripción corta y larga | 1 día | No empezado |
 | A6 | **Target SDK fijo** en lugar de `Automatic` | 5 min | `AndroidTargetSdkVersion: 0` |
@@ -71,9 +71,10 @@ Recuento pedido por el usuario. **MVP = la app publicada en Google Play y la lan
 | B1 | **Sonido: cero líneas** en todo `Assets/Scripts` | 1–2 sesiones | Un juego mudo se lee como roto, no como minimalista. Mínimo viable: colocar, caer, ganar, perder, botón |
 | B2 | **Las 3 pantallas en uGUI** (menú principal, pausa, selección de niveles) | 2–3 sesiones | El menú principal es lo primero que se ve y hoy no muestra monedas, gemas ni vidas, ni da acceso a nada (V5). La app y la landing parecerían dos productos distintos |
 | B3 | **Pantalla de Settings (F1)** | va dentro de B2 | Sin ella no hay silenciar el sonido ni borrar los datos desde el juego |
-| B4 | **Qué muestra el anuncio el día del lanzamiento** — hallazgo **N8** | decisión primero | La recompensa por anuncio y el rescate son piezas centrales, no un extra apagable |
+| B4 | ~~Qué muestra el anuncio~~ → ✅ **autopromoción** (D10, 2026-12-29). Queda **producirla**: al menos un anuncio del propio juego, en video | 1 sesión + grabar | Sin esto la recompensa por anuncio y el rescate no tienen qué mostrar |
 | B5 | Sacar `DEMO_KEY` y `TestAdConfig` de la escena de producción | 30 min | Va con B4 |
 | B6 | Imágenes con licencia dudosa — hallazgo **N7** | 1 h + el retículo | Se desploma a dos archivos si se hace después de B2 |
+| B7 | **Arreglar el camino de video del sistema de anuncios** — hallazgo **N9**: existe, pero tiene seis defectos | 2–3 h | La autopromoción decidida en D10 se apoya justo en él |
 
 ### C. Barato, y con efecto real — hacer de paso
 
@@ -253,7 +254,7 @@ Reverificado el 2026-09-21: las siete siguen en pie, ninguna se ha regresado.
 
 ### Pendiente — Seguridad
 
-27 hallazgos totales (19 de la auditoría + 8 nuevos, N1–N8). De ellos, 7 están resueltos en código (1, 2, 3, 5, 6, 16, 17), 3 cerrados como riesgo asumido (7, 14, N1) y 1 es informativo (N5): **quedan 16 abiertos**, y el hallazgo 4 es el único que todavía bloquea el lanzamiento. Todas las referencias `archivo:línea` fueron reverificadas el 2026-09-21 contra el código de `main`.
+28 hallazgos totales (19 de la auditoría + 9 nuevos, N1–N9). De ellos, 7 están resueltos en código (1, 2, 3, 5, 6, 16, 17), 3 cerrados como riesgo asumido (7, 14, N1), 1 cerrado por decisión de producto (N8) y 1 es informativo (N5): **quedan 16 abiertos**, y el hallazgo 4 es el único que todavía bloquea el lanzamiento. Todas las referencias `archivo:línea` fueron reverificadas el 2026-09-21 contra el código de `main`.
 
 #### Bloqueantes
 
@@ -262,7 +263,7 @@ Reverificado el 2026-09-21: las siete siguen en pie, ninguna se ha regresado.
 | 1 | Softlock durante el anuncio AR | `ARAdBreak.cs:98,318-352` | ✅ Confirmado en código (`SegundosMaxEspera = 8f`). Sin probar en dispositivo |
 | 2 | Farming infinito de monedas | `GameManager.cs` | ✅ Confirmado en código. Sin probar |
 | 3 | Las vidas no bloquean nada | `GameManager.cs:919,927-936` | ✅ Confirmado: `HayVidasParaJugar()` existe y se invoca; `GastarVida()` en `IniciarPartida()` (`:321`). Sin probar |
-| 4 | **Sin política de privacidad ni Data Safety** — la app pide cámara; Play lo exige | ficha de Play | Pendiente |
+| 4 | **Sin política de privacidad ni Data Safety** — la app pide cámara; Play lo exige | ficha de Play | **Media parte resuelta el 2026-12-29:** la política ya está publicada y accesible en https://jic51.github.io/AR-CUBE-TOWER/privacy.html. Falta el formulario Data Safety en Play Console |
 
 #### Altos y medios
 
@@ -302,7 +303,8 @@ N1–N6 del 2026-09-21; N7 y N8 del 2026-12-27.
 | **N5** | No existe ningún `AndroidManifest.xml` propio en el repo: Unity genera el suyo en cada build. No es un fallo, pero conviene saberlo antes de la ficha de Play, porque declarar permisos a mano exigirá crear uno en `Assets/Plugins/Android/` | — | Informativo |
 | **N6** | **El proyecto vive dentro de OneDrive** (`C:\Users\remod\OneDrive\Documents\JoseCastro\APPS\AR-CUBE-TOWER`), según la ruta del APK en el log del 2026-09-21. Unity y la sincronización en la nube se llevan mal: OneDrive intenta subir `Library/` y `Temp/` —decenas de miles de archivos que Unity reescribe constantemente—, lo que provoca bloqueos de archivo a media compilación, importaciones corruptas y builds más lentos. Que un build haya tardado 20 minutos encaja | Entorno de desarrollo | **En curso** — mudanza a `C:\Dev\AR-CUBE-TOWER` documentada en [`COMO-MOVER-EL-PROYECTO.md`](COMO-MOVER-EL-PROYECTO.md) |
 | **N7** | **El problema de licencias de imágenes (tarea 6) es mucho más pequeño de lo que parecía.** Medido por GUID contra escenas, prefabs y materiales, no por nombre de archivo. De los 7 archivos sueltos de `Assets/Imagenes/`: **5 no los usa nadie** —`icons8-circled-record`, `icons8-square-border`, `icons8-target`, `pngegg.png`, `pngegg 1.png`— y se borran sin tocar código; `icons8-focus-100.png` es **el retículo** (`ReticuloMat.mat` → `Reticulo.prefab`), se ve en cada partida y hay que sustituirlo; la estrella de Pngtree solo la usa `TestAdConfig.asset`, que sale de la escena de producción por el hallazgo 10 y se la lleva con ella. Aparte, las **20 de `Assets/Imagenes/ICONS/` sí están todas en uso**, pero sirven a las tres pantallas que siguen en uGUI y a dos prefabs: migrarlas a UI Toolkit, donde los iconos se dibujan con `Painter2D` (`Iconos.cs`), deja la dependencia de PNG en **dos archivos** —`moneda.png` (`PrefabMoneda`) y el retículo—. Conclusión: la tarea 6 deja de depender del rediseño visual completo | `Assets/Imagenes/` | Alto → **reducido a dos archivos** |
-| **N8** | **No hay ningún anunciante real, y la economía depende de los anuncios.** El SDK se inicializa con `layeredApiKey: DEMO_KEY` (hallazgo 10, confirmado en `ARTowerGame.unity:6790`) y el único anuncio que existe es `TestAdConfig.asset`, con la marca de prueba `WWW.DENTACCEPT.COM`. Pero las recompensas por ver anuncios (50/35/20/10 monedas) y **el rescate tras perder** son piezas centrales del juego: no son un extra que se pueda apagar. El día del lanzamiento el anuncio tiene que mostrar *algo*. Son tres salidas posibles y ninguna está decidida: (a) conseguir un anunciante antes de publicar, (b) lanzar con una red de anuncios de terceros en vez del sistema propio, (c) lanzar con autopromoción —anuncios del propio juego— y mantener la recompensa. No es un fallo de código: es la decisión de producto que falta para que el MVP sea coherente | `ARTowerGame.unity:6790`, `TestAdConfig.asset` | **Bloqueante de producto** |
+| **N8** | **No hay ningún anunciante real, y la economía depende de los anuncios.** El SDK se inicializa con `layeredApiKey: DEMO_KEY` (hallazgo 10, confirmado en `ARTowerGame.unity:6790`) y el único anuncio que existe es `TestAdConfig.asset`, que apunta a `WWW.DENTACCEPT.COM`. **Corrección del 2026-12-29:** el 27 anoté eso como "una marca inventada" y no lo es — DentAccept es otro proyecto del propio usuario (`jic51/dentaccept-mvp`). Es decir, el anuncio de prueba ya era, sin que nadie lo dijera, un caso de promoción cruzada entre sus proyectos. Pero las recompensas por ver anuncios (50/35/20/10 monedas) y **el rescate tras perder** son piezas centrales del juego: no son un extra que se pueda apagar. El día del lanzamiento el anuncio tiene que mostrar *algo*. Son tres salidas posibles y ninguna está decidida: (a) conseguir un anunciante antes de publicar, (b) lanzar con una red de anuncios de terceros en vez del sistema propio, (c) lanzar con autopromoción —anuncios del propio juego— y mantener la recompensa. No es un fallo de código: es la decisión de producto que falta para que el MVP sea coherente | `ARTowerGame.unity:6790`, `TestAdConfig.asset` | ✅ **Cerrado el 2026-12-29: autopromoción** (D10) |
+| **N9** | **El sistema de anuncios ya soporta video, y nadie lo estaba usando.** `ARAdConfig` tiene `TipoContenidoAd.Video` y un campo `videoClip` desde siempre, y `ARAdBreak.SpawnVideo()` (`:528-549`) monta un `VideoPlayer` sobre `RenderTexture`. Lo que se ve hoy son estrellas porque `TestAdConfig.asset` está en `tipoContenido: 0` (Imagen) con la estrella de Pngtree. **Pero ese camino tiene seis defectos, y ninguno se nota hasta que se usa:** (1) **sin audio** — `audioOutputMode = None` fijo, un anuncio en video mudo vale la mitad; (2) **la resolución sale del tamaño en metros** —`_tamanoAdCalculado.x * 512`—, así que un anuncio de 0,5 m se reproduce a 256 px de ancho, borroso; (3) **la relación de aspecto es la del quad, no la del video**: un video vertical sale estirado; (4) **llama a `Play()` sin `Prepare()`**, así que el primer medio segundo muestra la `RenderTexture` sin inicializar justo cuando el usuario gira a mirar; (5) **la `RenderTexture` no se libera nunca** — `OnDestroy` solo suelta `_texFrame`, y `_videoPlayer` se guarda en un campo que no se vuelve a tocar; (6) **solo acepta `VideoClip`**, un asset dentro del APK: sirve para la autopromoción, pero significa que el video de cada anunciante tendría que viajar dentro de la app. Para anunciantes de verdad hace falta `VideoPlayer.url` | `ARAdBreak.cs:528-549`, `ARAdConfig.cs:44-45` | Medio — **bloquea la autopromoción de D10** |
 
 ### Pendiente — Pruebas en dispositivo
 
@@ -337,11 +339,12 @@ P1–P6 son los flujos de la auditoría de seguridad, confirmados leyendo el có
 
 - ~~Decidir el `applicationIdentifier` definitivo~~ ✅ `io.github.jic51.arcubetower` — ver *Decisión: identificador de la aplicación*
 - ~~`companyName` real en lugar de `DefaultCompany`~~ ✅ `jic51`
-- **Keystore de Android — urgente**, ya no es solo requisito de publicación: la firma de debug provocó el fallo de instalación del 2026-09-21. Crearla **y respaldarla fuera de la máquina**: perder la keystore de producción tras publicar significa no poder actualizar la app nunca más. **Pasos en [`COMO-CREAR-LA-KEYSTORE.md`](COMO-CREAR-LA-KEYSTORE.md) (2026-11-25)**, pendiente de ejecutar en Unity
+- ~~Keystore de Android~~ ✅ **Creada el 2026-12-29.** Alias `arcubetower`, archivo en `/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_TOWER_GAME_FIRMA/keystore.keystore`, fuera de la carpeta del proyecto como corresponde. **Queda el respaldo**, que es la mitad que de verdad importa: pasos en [`COMO-CREAR-LA-KEYSTORE.md`](COMO-CREAR-LA-KEYSTORE.md). Y ojo con la máquina de Windows: esa ruta no existe allí y Unity fallará al compilar hasta que se copie la keystore y se vuelva a seleccionar
 - Ícono de la app — **confirmado el 2026-12-27: no hay ninguno.** `ProjectSettings.asset` tiene `m_BuildTargetIcons: []`
 - Capturas de pantalla para la ficha — **faltan también el gráfico destacado de 1024×500 y las descripciones**, que Play exige y no estaban listados
-- Política de privacidad y Terms: ✅ **borrador** en `docs/` (2026-09-22), con la ley aplicable ya fijada en **Utah** (2026-10-10). Pendiente de revisión por un abogado y de activar GitHub Pages. Falta el formulario Data Safety en Play Console
-- Landing: ✅ `docs/index.html`, se publica con GitHub Pages en https://jic51.github.io/AR-CUBE-TOWER/
+- Política de privacidad y Terms: ✅ **borrador** en `docs/` (2026-09-22), con la ley aplicable ya fijada en **Utah** (2026-10-10). Pendiente de revisión por un abogado. Falta el formulario Data Safety en Play Console
+- ~~Activar GitHub Pages~~ ✅ **Vivo y verificado el 2026-12-29**: la landing, Privacy y Terms responden en https://jic51.github.io/AR-CUBE-TOWER/
+- Landing: ✅ `docs/index.html`, publicada. Falta F11 (capturas reales e ilustraciones) y cambiar el botón "Coming soon to Google Play" por el enlace real el día del lanzamiento
 - Optimización de build: R8 activo y target SDK fijo en lugar de Automatic
 
 ---
@@ -476,6 +479,41 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 ---
 
 ## Sesiones
+
+### 2026-12-29 — Keystore creada, Pages vivo, autopromoción decidida
+
+**Dos bloqueantes caídos, confirmados con captura del usuario.**
+
+- **La keystore existe.** Alias `arcubetower`, fuera de la carpeta del proyecto, en una carpeta propia del Mac. Falta el respaldo, que es la mitad que de verdad importa; la guía ahora lleva los pasos concretos para hacerlo en Mac sin instalar nada (imagen de disco cifrada con Utilidades de Disco) y la advertencia de que Bitwarden gratis no admite adjuntos.
+- **GitHub Pages está vivo.** La landing responde en https://jic51.github.io/AR-CUBE-TOWER/ con Privacy y Terms en el menú. Esto resuelve media parte del hallazgo 4, el único que bloqueaba el lanzamiento: la URL de política de privacidad que Play exige ya existe. Queda el formulario Data Safety.
+
+**D10 cerrada: autopromoción.** Se lanza con anuncios del propio juego y la recompensa intacta.
+
+**Corrección a lo que anoté el 27.** Llamé "marca inventada" a `WWW.DENTACCEPT.COM` y no lo es: DentAccept es otro proyecto del usuario (`jic51/dentaccept-mvp`). El anuncio de prueba ya era promoción cruzada entre sus proyectos sin que estuviera dicho en ninguna parte. Es la prueba de que la autopromoción encaja: no hay que inventar nada, hay que producirlo bien.
+
+**N9 — el sistema de anuncios ya soportaba video.** El usuario pidió "empezar a buscar cómo poner un video, porque ahora solo son estrellas". No hay que buscar nada: `ARAdConfig` tiene `TipoContenidoAd.Video` y `ARAdBreak.SpawnVideo()` monta un `VideoPlayer` sobre `RenderTexture` desde que se escribió el paquete. Lo que se ve son estrellas porque `TestAdConfig.asset` está en `tipoContenido: 0` (Imagen).
+
+Pero ese camino **no se ha ejecutado nunca**, y al leerlo aparecen seis defectos (detalle en N9). Dos son de calidad —sin audio, resolución atada al tamaño en metros—, dos son visibles al instante —aspecto estirado si el video es vertical, medio segundo de textura sucia por llamar a `Play()` sin `Prepare()`—, uno es una fuga de memoria de GPU, y el sexto es de arquitectura: solo acepta `VideoClip`, un asset dentro del APK.
+
+**Ese sexto importa más de lo que parece.** Para la autopromoción da igual: el video es nuestro y puede viajar dentro de la app. Pero significa que **el video de cada anunciante tendría que ir dentro del APK**, es decir, una actualización en Play por campaña. Un sistema de anuncios no funciona así. Cuando haya anunciantes de verdad hará falta `VideoPlayer.url` apuntando a un CDN, con el `VideoClip` como respaldo local. Conviene dejar el campo preparado ahora, aunque no se use.
+
+**Plan propuesto para el camino de video** (sin escribir aún, esperando la decisión):
+
+| # | Cambio | Dónde |
+|---|---|---|
+| 1 | `Prepare()` + esperar `prepareCompleted` antes de mostrar el quad | `SpawnVideo` |
+| 2 | Resolución de la `RenderTexture` desde `videoClip.width/height`, con tope de 1280×720 | `SpawnVideo` |
+| 3 | Aspecto del quad desde el video, no desde `tamanoQuad` | `SpawnVideo` |
+| 4 | Audio por `VideoAudioOutputMode.AudioSource` con `spatialBlend = 1`, respetando `volumenAudio` | `SpawnVideo` |
+| 5 | Liberar la `RenderTexture` y parar el `VideoPlayer` al cerrar el break | `OnDestroy` |
+| 6 | Campo `urlVideo` en `ARAdConfig`, con `VideoClip` como respaldo | `ARAdConfig` + `SpawnVideo` |
+| 7 | Guarda por si `videoClip` y `urlVideo` vienen vacíos, como ya hace `prefab3D` | `SpawnVideo` |
+
+**Sobre "el otro repo y sesión llamado review AR Cube Tower Game".** No existe. Comprobado contra la cuenta: el usuario tiene 21 repositorios y **solo uno es de este juego**, `jic51/AR-CUBE-TOWER`, cuyo último push es el de esta bitácora. No hay versión paralela ni trabajo que reconciliar. Lo más parecido en las sesiones son dos de abril de 2026, *Project review and improvement analysis* y *Fix critical bugs and stabilize AR anchoring system*, **las dos archivadas y las dos anteriores al repositorio**, que nace el 2026-09-19. Lo que se hizo en ellas ya está dentro del código actual; no hay nada que traer. Esta sesión es la que va adelante, y por bastante.
+
+De paso, un dato útil que salió de mirar la cuenta: existe un repositorio **`jic51/LAYERED`** (privado, con push el 2026-12-26) que comparte nombre con el sistema de anuncios de este juego (`com.layered.aradsystem`, `LayeredAds.cs`). Aquí el paquete vive dentro de `Packages/ARAdSystem/`, copiado, no referenciado. **Si ese repositorio es el origen del SDK, conviene saber cuál de las dos copias manda antes de tocar `ARAdBreak.cs`**, o los arreglos de N9 se harán en la copia equivocada. Pendiente de confirmar con el usuario.
+
+**Pendiente de esta sesión:** el usuario va a pasar un video jugando para revisar todo lo que no funciona bien y proponer arreglos. Es la vía que mejor ha funcionado en este proyecto —los arreglos del 27, 28 y 30 de septiembre salieron de ahí— y además es la única forma de empezar a cerrar las pruebas P1–P8 y de saber si los 40 niveles son jugables más allá del sexto.
 
 ### 2026-12-27 — Recuento del MVP y dos hallazgos
 

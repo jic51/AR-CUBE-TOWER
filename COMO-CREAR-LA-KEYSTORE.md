@@ -91,11 +91,41 @@ Hazlo hoy, no "cuando publique".
 2. La contraseña del keystore
 3. La contraseña del alias
 
-**Dónde.** Un gestor de contraseñas que permita adjuntar archivos (1Password, Bitwarden) es la mejor opción: guarda el archivo y las claves en el mismo sitio, cifrado. Un disco externo también sirve. Lo que no vale es dejarlo en un solo lugar.
+**Una cosa que mucha gente descubre tarde:** perder la contraseña es tan irreversible como perder el archivo. No la memorices, guárdala.
 
 Aquí sí tiene sentido un respaldo en la nube, a diferencia del proyecto: **el riesgo de perderla es mucho mayor que el de filtrarla**, y va protegida por contraseña. Pero que sea una cuenta privada, y que la contraseña sea larga.
 
-**Una cosa que mucha gente descubre tarde:** perder la contraseña es tan irreversible como perder el archivo. No la memorices, guárdala.
+### Cómo hacerlo, paso a paso (Mac, gratis)
+
+La idea: meter el archivo y las contraseñas **en el mismo paquete cifrado**, y dejar ese paquete en dos sitios distintos. macOS lo hace solo, sin instalar nada.
+
+1. Crea una carpeta en el Escritorio: `ARCubeTower-Firma-Respaldo`
+2. **Copia** dentro tu `keystore.keystore` (copiar, no mover: el original se queda donde Unity lo busca)
+3. Crea dentro un archivo de texto `claves.txt` y escribe las cuatro cosas:
+   - Contraseña del keystore
+   - Alias: `arcubetower`
+   - Contraseña del alias
+   - Fecha en que lo creaste
+4. Abre **Utilidades de Disco** (Disk Utility). En el menú de arriba: **Archivo → Nueva imagen → Imagen desde carpeta…**
+5. Elige la carpeta del paso 1. En el diálogo que sale:
+   - **Cifrado:** `256-bit AES`
+   - Te pide una contraseña nueva — esta es la del paquete, no la del keystore
+   - **Formato:** `solo lectura`
+6. Guardar. Te queda un archivo `ARCubeTower-Firma-Respaldo.dmg`
+7. **Copia ese .dmg a dos sitios distintos**, por ejemplo tu Google Drive o iCloud **y** una memoria USB
+8. Borra del Escritorio la carpeta del paso 1 — la que tiene `claves.txt` en texto plano. **No borres el keystore original**
+
+**Compruébalo antes de darlo por hecho:** haz doble clic en el `.dmg`, mete la contraseña, y verifica que dentro están el keystore (unos 2 KB, no 0) y el `claves.txt`. Un respaldo sin verificar no es un respaldo.
+
+**La contraseña del `.dmg`** pasa a ser la llave de todo. Guárdala donde ya guardas contraseñas (el llavero de Safari/Chrome, Apple Notes con nota bloqueada), o escríbela en papel y guárdala con tus documentos importantes. No en el mismo sitio que el `.dmg`.
+
+### Si tienes gestor de contraseñas
+
+Más corto: 1Password o Bitwarden Premium permiten **adjuntar archivos** a una entrada. Creas una entrada "AR Cube Tower — keystore", adjuntas el archivo y escribes las dos contraseñas en los campos. Queda todo cifrado y sincronizado en un solo sitio.
+
+Ojo: **Bitwarden gratis no incluye adjuntos** — los archivos son parte del plan de pago (unos 10 USD al año). Si usas el gratuito, el camino del `.dmg` de arriba hace lo mismo sin costo.
+
+**En los dos casos, la regla es la misma: dos sitios, y que uno no dependa de que ese Mac encienda.**
 
 ---
 
@@ -104,6 +134,8 @@ Aquí sí tiene sentido un respaldo en la nube, a diferencia del proyecto: **el 
 Unity guarda en `ProjectSettings.asset` **la ruta** de la keystore, y ese archivo sí va a Git. Si la ruta es algo como `/Users/jose/Documentos/...`, en la otra computadora no existirá y Unity dará error al compilar.
 
 No es grave y no hay que arreglarlo en Git: copia la keystore a la segunda máquina y vuelve a seleccionarla allí, en **Publishing Settings → Keystore...**, apuntando a su copia local.
+
+**Caso real, desde el 2026-12-29.** La keystore está creada en el Mac, en `/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_TOWER_GAME_FIRMA/keystore.keystore`, y esa ruta ya está escrita en `ProjectSettings.asset`. En cuanto ese archivo se suba al repositorio, **la máquina de Windows (`C:\Dev\AR-CUBE-TOWER`) fallará al compilar para Android**, porque esa ruta no existe allí. No es un fallo que haya que arreglar: es copiar la keystore a Windows y volver a seleccionarla en Publishing Settings. La ruta y el alias no son secretos, así que subir el archivo no filtra nada.
 
 ---
 
