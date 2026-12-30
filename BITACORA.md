@@ -97,6 +97,67 @@ Recuento pedido por el usuario. **MVP = la app publicada en Google Play y la lan
 
 ---
 
+## Agentes y automatización — qué es viable (2026-12-30)
+
+El usuario preguntó si se pueden crear agentes que prueben la app y que propongan mejoras. La respuesta corta es que **la mitad sí y la mitad no, y la que no es justo la que pidió primero**. Comprobado ejecutando, no suponiendo.
+
+### Lo que este contenedor tiene y lo que no
+
+| Herramienta | ¿Está? | Qué implica |
+|---|---|---|
+| Unity | **No** | No se puede compilar, ni abrir la escena, ni generar el APK |
+| `dotnet`, `mono`, `mcs` | **No** | No hay compilador de C# de ningún tipo |
+| Android SDK, `adb`, `apksigner` | **No** | No se puede instalar ni lanzar nada en un teléfono |
+| Emulador de Android | **No** | Y aunque lo hubiera, ARCore necesita cámara y sensores reales |
+| `ffmpeg` / `ffprobe` | **Sí** | **Se pueden extraer fotogramas de los videos de juego y leerlos** |
+| Node 22 · Python 3.13 | **Sí** | Sirve para análisis estático y para scripts de apoyo |
+| `java`, `gradle` | Sí, pero | Sin Android SDK ni Unity no sirven para compilar este proyecto |
+
+**Consecuencia:** ningún agente de este entorno puede probar la app. Lo que se llame "agente de testing" aquí sería humo. La verificación real sigue siendo el usuario con su teléfono, y **el video de juego es el único canal por el que entran los fallos reales** — de ahí salieron los arreglos del 27, 28 y 30 de septiembre.
+
+La única forma de que esta sesión toque un teléfono es conectar la computadora del usuario por Remote Control, y entonces los comandos corren en su máquina, con su Unity y su teléfono por USB. Eso permitiría compilar y lanzar, pero mirar la pantalla y tocarla sigue siendo suyo.
+
+### Comprobación de sintaxis de C# — probada, funciona
+
+Sin `dotnet` parecía imposible, pero **`tree-sitter` con la gramática de C# sí corre aquí** (Node). Probado el 2026-12-30 contra el proyecto entero:
+
+- `Assets/Scripts`: **31 archivos, 9.072 líneas, 0 errores de sintaxis**
+- `Packages/ARAdSystem`: 4 archivos, 1.246 líneas, 0 errores
+- Prueba en negativo, con un archivo roto a propósito: lo detecta y señala la línea
+
+Tarda menos de un segundo. **Pero conviene no venderlo como lo que no es:** detecta sintaxis —llaves, paréntesis, puntos y coma, declaraciones mal formadas—, y **no** detecta errores de tipos, métodos que no existen, APIs de Unity mal usadas ni referencias que faltan, que es la mayor parte de lo que caza un compilador. Y el dato de 0 errores en 9.000 líneas dice algo: **la sintaxis no es el modo de fallo de este proyecto.** Sirve como red después de escribir código, no como herramienta de descubrimiento.
+
+### Los agentes que sí tienen sentido aquí, por orden de valor
+
+| # | Agente / pieza | ¿Viable? | Por qué |
+|---|---|---|---|
+| 1 | **`CLAUDE.md` del proyecto** (no es un agente) | Sí | **Hoy no existe.** Las reglas operativas viven en esta bitácora, que son 1.000 líneas de documentación, no de instrucciones. Un `CLAUDE.md` corto con la rutina —push a `main`, cerrar Unity antes del pull, nunca `git add -A`, verificar el push comparando `ls-remote` con `rev-parse`, la keystore fuera del repo— se carga solo en cada sesión y evita repetir los tropiezos ya documentados |
+| 2 | **Revisor de videos de juego** | Sí | Encaja con el único canal de verificación real que tiene el proyecto. `ffmpeg` extrae fotogramas y se leen como imágenes. Es lo que ya se hizo a mano el 21 y el 27 de septiembre (103 y 115 fotogramas); convertirlo en procedimiento fijo lo hace repetible |
+| 3 | **Contraste bitácora ↔ código** | Sí | El que más fallos reales ha encontrado: el 2026-09-21 destapó tres referencias `archivo:línea` obsoletas y un hallazgo resuelto que seguía listado como pendiente; el 2026-10-10, dos entradas obsoletas. Es mecánico y repetible |
+| 4 | **Comprobación de sintaxis** | Sí, con la limitación de arriba | Mejor como *hook* automático al guardar un `.cs` que como agente que haya que invocar |
+| 5 | **Auditoría de seguridad y revisión de código** | Ya existe | `/security-review` y `/code-review` vienen incluidos. No hay que construirlos; lo que falta es darles el contexto del proyecto, y eso lo da el `CLAUDE.md` del punto 1 |
+| 6 | **Agente que prueba la app** | **No** | Nada de lo que hace falta existe en este contenedor |
+| 7 | **Agente que propone mejoras** | Viable, **pero desaconsejado** | Ver abajo |
+
+### Por qué un agente que proponga mejoras empeoraría las cosas
+
+El proyecto no tiene escasez de ideas. Tiene, ahora mismo, **6 decisiones abiertas** (D3, D5–D9), **11 funciones por diseñar** (F1–F11), **9 ideas de cubos V2/V3** sin resolver y **4 comodines propuestos** sin aprobar. La bitácora ya lo dijo el 2026-10-10 con todas las letras: *"lo que de verdad frena el proyecto ahora no es código, son nueve decisiones sin tomar"*.
+
+Un agente que genere propuestas alimenta exactamente el montón que ya está bloqueando. **El cuello de botella es decidir y ejecutar, no imaginar.** Si se quiere un agente en esa zona, que sea uno que *cierre* decisiones —tome una abierta, la investigue y traiga una recomendación con sus costos—, no uno que abra más.
+
+### Qué hace falta para montarlo
+
+Ni repositorios nuevos ni servicios de pago. Todo vive en el propio repositorio:
+
+- `CLAUDE.md` en la raíz
+- `.claude/agents/<nombre>.md` para cada agente
+- `.claude/skills/<nombre>/SKILL.md` para los procedimientos invocables con `/<nombre>`
+- `.claude/settings.json` para los hooks
+
+Se versionan con el proyecto, así que funcionan igual desde el Mac, desde Windows y desde una sesión en la nube.
+
+---
+
 ## Estado global del proyecto
 
 ### Completado
@@ -479,6 +540,18 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 ---
 
 ## Sesiones
+
+### 2026-12-30 — Qué pueden hacer los agentes aquí, y qué no
+
+Sin cambios de código. El usuario preguntó si puede crear agentes que prueben la app y que propongan mejoras, y si hacen falta skills o repositorios. Resultado completo arriba, en *Agentes y automatización — qué es viable*. Tres cosas que vale la pena no volver a averiguar:
+
+- **Ningún agente de este entorno puede probar la app.** No hay Unity, ni compilador de C#, ni Android SDK, ni `adb`, ni emulador útil para AR. Lo comprobé ejecutando, no suponiendo.
+- **Sí se puede comprobar la sintaxis de C# sin `dotnet`**, con `tree-sitter`. Probado contra el proyecto entero: 31 archivos y 9.072 líneas de `Assets/Scripts`, cero errores, en menos de un segundo; y verificado en negativo con un archivo roto a propósito, que sí detecta. No sustituye a compilar: no ve tipos, ni APIs de Unity, ni referencias que falten.
+- **`ffmpeg` está disponible**, así que el repaso de videos de juego —el único canal por el que entran los fallos reales de este proyecto— se puede convertir en un procedimiento fijo en vez de hacerlo a mano cada vez.
+
+**Lo que falta y no es un agente:** el repositorio **no tiene `CLAUDE.md`**. Las reglas operativas del proyecto viven dentro de esta bitácora, mezcladas con mil líneas de historia. Sacarlas a un `CLAUDE.md` corto es, de todo lo que se habló hoy, lo que más devuelve por el trabajo que cuesta.
+
+**Y una recomendación en contra de lo que se pidió:** un agente que proponga mejoras alimentaría el montón que ya frena el proyecto —6 decisiones abiertas, 11 funciones por diseñar, 9 ideas de cubos, 4 comodines sin aprobar—. El cuello de botella es decidir y ejecutar, no imaginar.
 
 ### 2026-12-29 — Keystore creada, Pages vivo, autopromoción decidida
 
