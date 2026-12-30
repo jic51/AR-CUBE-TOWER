@@ -8,6 +8,7 @@ Registro de trabajo del proyecto. Se actualiza al cierre de cada sesión.
 **Guía de mudanza fuera de OneDrive:** [`COMO-MOVER-EL-PROYECTO.md`](COMO-MOVER-EL-PROYECTO.md)
 **Guía de la keystore de Android:** [`COMO-CREAR-LA-KEYSTORE.md`](COMO-CREAR-LA-KEYSTORE.md) — crearla y, sobre todo, respaldarla
 **Qué falta para publicar:** sección *MVP — qué falta para publicar*, más abajo
+**Reglas de trabajo del proyecto:** [`CLAUDE.md`](CLAUDE.md) — se carga solo en cada sesión
 
 ---
 
@@ -145,16 +146,19 @@ El proyecto no tiene escasez de ideas. Tiene, ahora mismo, **6 decisiones abiert
 
 Un agente que genere propuestas alimenta exactamente el montón que ya está bloqueando. **El cuello de botella es decidir y ejecutar, no imaginar.** Si se quiere un agente en esa zona, que sea uno que *cierre* decisiones —tome una abierta, la investigue y traiga una recomendación con sus costos—, no uno que abra más.
 
-### Qué hace falta para montarlo
+### Qué se montó — 2026-12-30
 
-Ni repositorios nuevos ni servicios de pago. Todo vive en el propio repositorio:
+Ni repositorios nuevos ni servicios de pago: todo vive en el propio repositorio y se versiona con él, así que funciona igual desde el Mac, desde Windows y desde una sesión en la nube.
 
-- `CLAUDE.md` en la raíz
-- `.claude/agents/<nombre>.md` para cada agente
-- `.claude/skills/<nombre>/SKILL.md` para los procedimientos invocables con `/<nombre>`
-- `.claude/settings.json` para los hooks
+| Archivo | Qué es |
+|---|---|
+| `CLAUDE.md` | Memoria del proyecto. Se carga sola en cada sesión: rutina, reglas de git, límites del entorno, convenciones de código y decisiones cerradas |
+| `.claude/agents/revisor-video.md` | Agente que repasa un video de juego con `ffmpeg` y reporta qué funciona y qué falla, con el segundo exacto |
+| `.claude/agents/auditor-bitacora.md` | Agente que contrasta esta bitácora contra el código y reporta lo que ya no es cierto |
 
-Se versionan con el proyecto, así que funcionan igual desde el Mac, desde Windows y desde una sesión en la nube.
+**Dato operativo:** un agente recién creado **no está disponible en la misma sesión**. Hay que abrir una sesión nueva para que `.claude/agents/` se cargue. Comprobado el 2026-12-30: la invocación falló con *"Agent type not found"* justo después de crear el archivo.
+
+Quedan para otro día los dos que no se hicieron: el *hook* de sintaxis al guardar un `.cs` y `.claude/settings.json`.
 
 ---
 
@@ -176,7 +180,7 @@ Reverificado contra el código real el 2026-09-21. Los cuatro siguen abiertos.
 
 | # | Tarea | Archivo | Estado |
 |---|---|---|---|
-| 1 | **Sistema de sonido completo** — cero `AudioSource`, `AudioClip` o `PlayOneShot` en `Assets/Scripts`. El único `AudioSource` del repo pertenece al sistema de anuncios (`ARAdBreak.cs:45`) y el único `.wav` es de un sample de XR Interaction Toolkit | nuevo | No empezado |
+| 1 | **Sistema de sonido completo** — cero `AudioSource`, `AudioClip` o `PlayOneShot` en `Assets/Scripts`. Los únicos `AudioSource` del repo están **fuera** de `Assets/Scripts`, en el sistema de anuncios (`Packages/ARAdSystem/Scripts/ARAdBreak.cs:35,45,78,105,499` y `ARAdConfig.cs:81`), y el único `.wav` es de un sample de XR Interaction Toolkit | nuevo | No empezado |
 | 2 | **Modo supervivencia** — no existe. Lo único que apunta a él es `LevelManager.cs:10`, donde `tiempoLimite = 0` ya significa "sin límite": es la base sobre la que construirlo | nuevo | No empezado |
 | 3 | **Toggle de idioma** — cero ocurrencias de idioma/language/localization en todo `Assets/Scripts` | `PanelConfiguracion.cs` | **Aplazado** — decisión del 2026-09-21: la interfaz queda solo en inglés por ahora |
 | 4 | Verificar en dispositivo que el bug de destrucción en cascada quedó resuelto | `CuboInteligente.cs:251-253` | Umbral presente (`caída > 3× la altura del cubo` **y** `velocidad > 2 m/s`), falta probar |
@@ -321,35 +325,35 @@ Reverificado el 2026-09-21: las siete siguen en pie, ninguna se ha regresado.
 
 | # | Tarea | Archivo:Línea | Estado |
 |---|---|---|---|
-| 1 | Softlock durante el anuncio AR | `ARAdBreak.cs:98,318-352` | ✅ Confirmado en código (`SegundosMaxEspera = 8f`). Sin probar en dispositivo |
+| 1 | Softlock durante el anuncio AR | `Packages/ARAdSystem/Scripts/ARAdBreak.cs:98,318-352` | ✅ Confirmado en código (`SegundosMaxEspera = 8f`). Sin probar en dispositivo |
 | 2 | Farming infinito de monedas | `GameManager.cs` | ✅ Confirmado en código. Sin probar |
-| 3 | Las vidas no bloquean nada | `GameManager.cs:919,927-936` | ✅ Confirmado: `HayVidasParaJugar()` existe y se invoca; `GastarVida()` en `IniciarPartida()` (`:321`). Sin probar |
+| 3 | Las vidas no bloquean nada | `GameManager.cs:226,1287,1295` | ✅ Confirmado: `HayVidasParaJugar()` en `:1295`, invocado en `:226` y `:1287`. **Corregido el 2026-12-30:** esta fila decía que `GastarVida()` estaba en `IniciarPartida():321`, que es el comportamiento **anterior** al 2026-09-27; hoy está en `MostrarGameOver()` (`:1024`), bajo `if (!gano)`. Sin probar |
 | 4 | **Sin política de privacidad ni Data Safety** — la app pide cámara; Play lo exige | ficha de Play | **Media parte resuelta el 2026-12-29:** la política ya está publicada y accesible en https://jic51.github.io/AR-CUBE-TOWER/privacy.html. Falta el formulario Data Safety en Play Console |
 
 #### Altos y medios
 
 | # | Tarea | Archivo:Línea | Estado |
 |---|---|---|---|
-| 5 | Recompensa completa del anuncio sin verlo | `ARAdBreak.cs:277` | ✅ Confirmado: el reloj arranca en el spawn del objeto |
+| 5 | Recompensa completa del anuncio sin verlo | `Packages/ARAdSystem/Scripts/ARAdBreak.cs:277` | ✅ Confirmado: el reloj arranca en el spawn del objeto |
 | 6 | El pack de 3 vidas cobra 120 monedas y puede entregar 1 | `TiendaManager.cs` | ✅ Resuelto el 2026-09-21: se valida el hueco antes de cobrar y el botón solo se habilita si caben las 3. Precios movidos a constantes de `EconomiaManager`. Sin probar |
 | 7 | Regeneración de vidas manipulable adelantando el reloj del teléfono | `EconomiaManager.cs:60` | ⚖️ **Riesgo asumido** el 2026-09-21 — ver *Decisión: el reloj del dispositivo* |
 | 8 | ARCore Depth marcado *Required* pero desactivado en runtime — recorta dispositivos | `AR Core Settings.asset` (`m_Depth: 0`) | Pendiente — confirmado y agravado, ver hallazgo **N3** |
 | 9 | Build sin endurecer | `ProjectSettings.asset` | Parcial — ID y `companyName` ya resueltos (ver **N4**); faltan R8, target SDK y keystore |
 | 10 | API key `DEMO_KEY` serializada en la escena e inicializa el SDK en producción | `ARTowerGame.unity:6790` | Pendiente — confirmado |
 | 11 | Guardado JSON sin HMAC — economía editable | `SaveSystem.cs:14` | Pendiente — confirmado (`JsonUtility.ToJson` + `File.WriteAllText`, texto plano) |
-| 12 | Métodos `DEBUG_` sin `#if UNITY_EDITOR` (uno da 999 monedas) | `GameManager.cs:997-1054` | Pendiente — confirmado. Son 4 y ninguno está entre directivas. Riesgo real atenuado: son `[ContextMenu]` privados, no alcanzables desde la UI del build, pero viajan en el binario |
+| 12 | Métodos `DEBUG_` sin `#if UNITY_EDITOR` (uno da 999 monedas) | `GameManager.cs:1369-1431` (métodos en `:1373, :1392, :1412, :1427`) | Pendiente — confirmado. Son 4 y ninguno está entre directivas. Riesgo real atenuado: son `[ContextMenu]` privados, no alcanzables desde la UI del build, pero viajan en el binario |
 | 13 | Eliminar campo `fechaNacimiento` sin uso | `PlayerData.cs:9` | Pendiente — confirmado: es su **única** aparición en todo el repo |
-| 14 | Bonus diario manipulable por fecha del dispositivo | `GameManager.cs:166` | ⚖️ **Riesgo asumido** el 2026-09-21 — ver *Decisión: el reloj del dispositivo* |
+| 14 | Bonus diario manipulable por fecha del dispositivo | `GameManager.cs:203`, `EntregarBonusDiario():676` | ⚖️ **Riesgo asumido** el 2026-09-21 — ver *Decisión: el reloj del dispositivo* |
 | 15 | Nombre de usuario sin límite ni sanitización | `PanelConfiguracion.cs:125-127` | Pendiente — confirmado: la única validación es `Length > 0` |
 
 #### Bajos
 
 | # | Tarea | Archivo:Línea | Estado |
 |---|---|---|---|
-| 16 | `Application.OpenURL` sin validar el esquema de la URL | `ARAdBreak.cs` (`TryNormalizarUrl`) | ✅ Resuelto el 2026-09-21: solo http/https; además completa `https://` cuando el anunciante escribe `www.marca.com`. Sin probar |
-| 17 | `MostrarBreak()` no llama al callback si está ocupado → deja `timeScale` en 0 | `LayeredAds.cs:103-111` | ✅ Resuelto en la Fase 1 — estaba mal listado aquí |
+| 16 | `Application.OpenURL` sin validar el esquema de la URL | `Packages/ARAdSystem/Scripts/ARAdBreak.cs` (`TryNormalizarUrl`) | ✅ Resuelto el 2026-09-21: solo http/https; además completa `https://` cuando el anunciante escribe `www.marca.com`. Sin probar |
+| 17 | `MostrarBreak()` no llama al callback si está ocupado → deja `timeScale` en 0 | `Packages/ARAdSystem/Scripts/LayeredAds.cs:103-111` | ✅ Resuelto en la Fase 1 — estaba mal listado aquí |
 | 18 | `PlayerPrefs.DeleteAll()` borra claves de terceros | `PanelConfiguracion.cs:160` | Pendiente — confirmado |
-| 19 | Log de API key visible en Logcat de producción | `LayeredAds.cs:52` | Pendiente — confirmado. Imprime los primeros 8 caracteres en cualquier build |
+| 19 | Log de API key visible en Logcat de producción | `Packages/ARAdSystem/Scripts/LayeredAds.cs:52` | Pendiente — confirmado. Imprime los primeros 8 caracteres en cualquier build |
 
 #### Hallazgos nuevos (N1–N8)
 
@@ -358,8 +362,8 @@ N1–N6 del 2026-09-21; N7 y N8 del 2026-12-27.
 | # | Hallazgo | Archivo:Línea | Severidad |
 |---|---|---|---|
 | **N1** | **El decrecimiento de recompensa por anuncio es evadible.** `CalcularRecompensaAd()` compara contra `DateTime.Now` (hora local del teléfono) para decidir si resetear `adsVistosHoy`. Adelantar la fecha del dispositivo devuelve la recompensa al 100 % tantas veces como se quiera, así que el fix de la Fase 1 no cierra el farming: lo encarece un toque de ajustes. Es el mismo agujero que el hallazgo 14, y también el 7: **los tres dependen del reloj del dispositivo** | `EconomiaManager.cs:123` | ⚖️ **Riesgo asumido** el 2026-09-21 — ver *Decisión: el reloj del dispositivo* |
-| **N2** | `LayeredAds.Inicializar(null)` lanza `NullReferenceException`: el log evalúa `apiKey.Length` antes de cualquier guarda. Con cadena vacía funciona; solo `null` rompe. Un `if (string.IsNullOrEmpty(apiKey))` al entrar lo resuelve y de paso cubre el hallazgo 19 | `LayeredAds.cs:47-52` | Bajo |
-| **N3** | El hallazgo 8 es peor de lo listado: además de que `GameManager.cs:144-148` desactiva la oclusión en runtime, **no hay ni un solo `AROcclusionManager` en la escena** (0 ocurrencias en `ARTowerGame.unity`). Es decir, `m_Depth: 0` (*Required*) está recortando el catálogo de dispositivos a cambio de una función que el juego no usa en ninguna parte. Cambiarlo a *Optional* no rompe nada | `AR Core Settings.asset` | Medio |
+| **N2** | `LayeredAds.Inicializar(null)` lanza `NullReferenceException`: el log evalúa `apiKey.Length` antes de cualquier guarda. Con cadena vacía funciona; solo `null` rompe. Un `if (string.IsNullOrEmpty(apiKey))` al entrar lo resuelve y de paso cubre el hallazgo 19 | `Packages/ARAdSystem/Scripts/LayeredAds.cs:47-52` | Bajo |
+| **N3** | El hallazgo 8 es peor de lo listado: además de que `GameManager.cs:175-179` desactiva la oclusión en runtime, **no hay ni un solo `AROcclusionManager` en la escena** (0 ocurrencias en `ARTowerGame.unity`). Es decir, `m_Depth: 0` (*Required*) está recortando el catálogo de dispositivos a cambio de una función que el juego no usa en ninguna parte. Cambiarlo a *Optional* no rompe nada | `AR Core Settings.asset` | Medio |
 | **N4** | El hallazgo 9 estaba parcialmente mal: **`stripEngineCode: 1` ya está activo**. Lo que de verdad falta, leído del asset: `AndroidTargetSdkVersion: 0` (Automatic), `AndroidMinifyRelease: 0` (sin R8) y `androidUseCustomKeystore: 0` (firma con la keystore de debug). El ID de aplicación y el `companyName` **ya quedaron resueltos** el 2026-09-21 — ver *Decisión: identificador de la aplicación* | `ProjectSettings.asset:184-189,292,298` | Alto — parcialmente resuelto |
 | **N5** | No existe ningún `AndroidManifest.xml` propio en el repo: Unity genera el suyo en cada build. No es un fallo, pero conviene saberlo antes de la ficha de Play, porque declarar permisos a mano exigirá crear uno en `Assets/Plugins/Android/` | — | Informativo |
 | **N6** | **El proyecto vive dentro de OneDrive** (`C:\Users\remod\OneDrive\Documents\JoseCastro\APPS\AR-CUBE-TOWER`), según la ruta del APK en el log del 2026-09-21. Unity y la sincronización en la nube se llevan mal: OneDrive intenta subir `Library/` y `Temp/` —decenas de miles de archivos que Unity reescribe constantemente—, lo que provoca bloqueos de archivo a media compilación, importaciones corruptas y builds más lentos. Que un build haya tardado 20 minutos encaja | Entorno de desarrollo | **En curso** — mudanza a `C:\Dev\AR-CUBE-TOWER` documentada en [`COMO-MOVER-EL-PROYECTO.md`](COMO-MOVER-EL-PROYECTO.md) |
@@ -540,6 +544,25 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 ---
 
 ## Sesiones
+
+### 2026-12-30 (tarde) — Creados `CLAUDE.md` y los dos agentes
+
+Hechas las tres piezas acordadas: `CLAUDE.md`, `.claude/agents/revisor-video.md` y `.claude/agents/auditor-bitacora.md`. Detalle en *Agentes y automatización*.
+
+**El auditor encontró cinco desfases reales en su primera ejecución**, y el más instructivo es que **lo causó un commit propio**: `f1a31f9` (el corte de gemas del 2026-10-11) tocó `GameManager.cs` sin actualizar las referencias de la bitácora, y desplazó cuatro de ellas entre 37 y 376 líneas. Corregidas todas:
+
+| Hallazgo | Decía | Dice ahora |
+|---|---|---|
+| 3 — las vidas no bloquean nada | `:919,927-936` y `GastarVida()` en `IniciarPartida():321` | `:226,1287,1295`, y `GastarVida()` en `MostrarGameOver():1024` |
+| 12 — métodos `DEBUG_` | `:997-1054` | `:1369-1431` |
+| 14 — bonus diario | `:166` | `:203` y `EntregarBonusDiario():676` |
+| N3 — oclusión desactivada en runtime | `:144-148` | `:175-179` |
+
+**El del hallazgo 3 no era solo un número: era contenido falso.** Decía que la vida se cobra en `IniciarPartida()`, que es el comportamiento anterior al 2026-09-27. La decisión de cobrarla al perder está en *Decisiones permanentes* desde entonces, pero esta fila seguía describiendo lo viejo. Dos partes de la bitácora se contradecían.
+
+**Y un desfase de ruta, repetido en seis filas.** `ARAdBreak.cs` y `LayeredAds.cs` no están en `Assets/Scripts` sino en `Packages/ARAdSystem/Scripts/`. Importa porque la tarea de código 1 se apoya justo en esa distinción —"cero `AudioSource` en `Assets/Scripts`"— y sin la ruta se lee como si el sistema de anuncios fuera código del juego. De paso: no es un `AudioSource`, son cinco, más un `AudioClip` en `ARAdConfig.cs:81`. La conclusión no cambia; la cifra sí.
+
+Verifiqué a mano las correcciones antes de escribirlas, no me fié del informe.
 
 ### 2026-12-30 — Qué pueden hacer los agentes aquí, y qué no
 
