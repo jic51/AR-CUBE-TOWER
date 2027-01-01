@@ -546,6 +546,33 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 
 ## Sesiones
 
+### 2027-01-01 — Arreglo 1 de la lista de fallos: la selección de nivel
+
+**Orden de trabajo acordado hoy:** se arregla de lo más grave a lo más leve, y no se pasa al siguiente hasta terminar el anterior. Primero lo que deja al jugador sin jugar o le hace irse; la apariencia, al final. El encargado de que ese orden se respete es Claude, no el usuario.
+
+Con eso, el primero de la lista es **V13**, la lista de niveles: era ilegible y se elegía nivel a ciegas.
+
+**Por qué fallaba, ya con el código delante.** El prefab del botón medía 90 de alto y `LevelManager` le forzaba 150 con un `LayoutElement` al crearlo. La caja crecía, pero los textos de dentro tenían anclas fijas al tamaño original y se quedaban donde estaban: de ahí que los nombres se dibujaran fuera. La etiqueta iba pegada al nombre en el mismo `TextMeshProUGUI`, así que al no caber se partía a media palabra (`[EFFICIEN CY]`). Y las estrellas eran cuadrados grises porque en el prefab faltaban los sprites por asignar en el Inspector.
+
+**Qué se hizo.** Reescrita en UI Toolkit, como la tienda y la pantalla de resultado:
+
+| Archivo | Qué |
+|---|---|
+| `Assets/Scripts/UI/NivelesUI.cs` | Nuevo. La pantalla entera. Cada fila se mide por su contenido: no hay alto fijo que se pueda desincronizar del texto |
+| `Assets/Scripts/UI/Iconos.cs` | Añadido `Icono.Estrella`, con la misma geometría que la pantalla de resultado |
+| `Assets/Resources/UI/Tema.uss` | Bloque `SELECCIÓN DE NIVEL`, 20 clases, todas con los colores del tema |
+| `Assets/Scripts/LevelManager.cs` | `MostrarSeleccionNivel()` ahora solo oculta el panel viejo y llama a `NivelesUI.Abrir()`. Borrados `AsegurarScroll()` y el montaje del `ScrollRect`, que ya no se usan |
+
+Además de arreglar lo roto, la pantalla nueva enseña cosas que la vieja no: **las estrellas ganadas de cada nivel** (ya se guardaban en `PlayerData.estrellasNivel` y no se veían en ningún sitio), el **saldo de monedas, gemas y vidas** en la cabecera (el menú principal sigue sin enseñarlo, V5), y una línea con **cubos, tiempo, máximo y si hay snap** para no depender de la frase larga.
+
+**Dos decisiones de implementación, por si hay que volver sobre ellas.** La etiqueta especial va en su propia píldora con `flex-shrink: 0`, que es lo que impide que se vuelva a partir. Y la estrella vacía se apaga bajando la **opacidad del elemento**, no su color, porque `Iconos.Dibujar()` fuerza alfa 1 a propósito.
+
+**Lo que NO se tocó, y es intencionado.** Los campos `panelSeleccionNivel`, `contenedorBotones` y `prefabBotonNivel` siguen declarados en `LevelManager`: la escena los tiene asignados y quitarlos dejaría referencias rotas en el Inspector. `BotonNivelUI.cs` también se queda, porque el prefab lo lleva como componente.
+
+**Verificación.** Sintaxis comprobada con el hook y con `tree-sitter` (32 archivos, 9.262 líneas, 0 errores), las 21 clases del C# cruzadas contra el USS (ninguna sin estilo), las llaves del USS equilibradas, y las APIs usadas comprobadas una a una contra su archivo (`CapaUI.NuevaCapa`, `Iconos.Crear`, `HudUI.Color*`, `EconomiaManager.Monedas/Gemas/Vidas`, `SaveSystem.Cargar`, `LevelManager.CUBO`). **Sigue sin compilar: aquí no hay Unity.** Queda por ver en el Editor.
+
+**Dato del usuario que cambia V12:** el APK del teléfono se compiló en la última sesión en el Mac, de finales de diciembre, no antes del corte de gemas. Ver el análisis de V12 más arriba: el código no puede pagar "First clear" en el nivel 9, así que el siguiente paso es volver al fotograma del aviso antes de tocar `CalcularGemas`.
+
 ### 2026-12-29 (revisado el 2027-01-01) — Dos videos en el teléfono: primera vez
 
 Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primeras del dispositivo**: todas las anteriores eran del Editor con XR Simulation. Revisadas a 1 fotograma cada 4 s, con segunda pasada a 1 fps en el tramo del final de partida.
@@ -567,7 +594,7 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 | # | Qué se ve | Dónde mirar |
 |---|---|---|
 | V12 | **Las gemas del nivel 9 pagaron "First clear"**, que el corte del nivel 6 debía impedir. +2 gemas = First clear (1) + New record (1). Probablemente **no es un bug sino un APK viejo** — ver abajo | `GameManager.CalcularGemas()` |
-| V13 | **La lista de niveles es ilegible.** Los nombres se dibujan **fuera** de sus cajas, el texto se parte a media palabra (`[EFFICIEN CY]`), las estrellas son cuadrados grises y los colores no son los del juego. Se elige nivel a ciegas | pantalla uGUI |
+| V13 | ✅ **La lista de niveles es ilegible.** Los nombres se dibujan **fuera** de sus cajas, el texto se parte a media palabra (`[EFFICIEN CY]`), las estrellas son cuadrados grises y los colores no son los del juego. Se elige nivel a ciegas. **Reescrita en UI Toolkit el 2027-01-01** (`NivelesUI.cs`) — sin compilar | `NivelesUI.cs` |
 | V14 | **Las tres pantallas viejas tapan la cámara por completo** con azul liso: menú principal, selección de nivel y **pausa**. En un juego AR, pausar muestra una pared azul | las 3 pantallas uGUI |
 | V15 | **La app no tiene ícono**: en el escritorio del teléfono sale el logo por defecto de Unity, igual que la otra app de Unity instalada | `m_BuildTargetIcons: []` |
 | V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
@@ -580,7 +607,9 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 
 **Sobre V12, que es el que parecía peor.** El nivel es sin duda el 9: `cubosMaximos = 13` (el HUD decía "13 of 13 cubes"), `tiempoLimite = 0` (el reloj marcaba `--`) y `metaAltura = 10 × CUBO`. En el índice 8, `pagaProgreso` es falso y "First clear" no debería aparecer.
 
-Pero **el APK del teléfono parece anterior al corte**. La prueba está en el propio video: la pantalla de resultado ya es la de UI Toolkit con las estrellas bien dibujadas, que entró el 30 de septiembre con `2f12ac2`; y el corte de gemas entró el 11 de octubre con `f1a31f9`, que es **el último commit de código del proyecto**. Un APK compilado entre esas dos fechas da exactamente lo que se ve. Lo confirma una recompilación y un nivel 7 o superior.
+Se dio por hecho que **el APK del teléfono era anterior al corte**, porque la pantalla de resultado que se ve entró el 30 de septiembre con `2f12ac2` y el corte entró el 11 de octubre con `f1a31f9`, el último commit de código del proyecto. **El usuario dice que lo compiló en la última sesión en el Mac, que es de finales de diciembre**, así que esa explicación no se sostiene sin más.
+
+Y el código, leído entero, **no puede pagar "First clear" en el nivel 9**: con `nivel = 8`, `pagaProgreso` es falso y bloquea a la vez First clear y las 3 estrellas; `(8 + 1) % 5` no es 0, así que tampoco hay fin de bloque. Lo único que queda es "New record", una gema. Para que salieran dos, o el APK es anterior al corte o **se leyó mal el fotograma** — y hay motivo para sospecharlo, porque el aviso sale cortado por el borde derecho (V18) y "Block complete · New record" truncado se parece bastante. Pendiente: volver al fotograma antes de tocar nada.
 
 ### 2026-12-30 (tarde) — Creados `CLAUDE.md`, los dos agentes y el hook de sintaxis
 

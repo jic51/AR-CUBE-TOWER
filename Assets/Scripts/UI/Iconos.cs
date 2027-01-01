@@ -26,6 +26,7 @@ public static class Iconos
         Pesa,      // Cubo de plomo
         Escudo,
         Cubo,
+        Estrella,  // puntuación de un nivel en la lista
     }
 
     /// <summary>Crea un elemento cuadrado que se pinta solo. Nunca captura toques.</summary>
@@ -64,6 +65,7 @@ public static class Iconos
             case Icono.Pesa:    Pesa(p, P, lado, color);    break;
             case Icono.Escudo:  Escudo(p, P, color);        break;
             case Icono.Cubo:    Cubo(p, P, color);          break;
+            case Icono.Estrella: Estrella(p, P, color);     break;
         }
     }
 
@@ -229,6 +231,27 @@ public static class Iconos
         p.LineTo(P(0.08f, 0.20f));
         p.LineTo(P(0.08f, 0.50f));
         p.BezierCurveTo(P(0.08f, 0.78f), P(0.28f, 0.90f), P(0.50f, 0.97f));
+        p.ClosePath();
+        p.Fill();
+    }
+
+    /// <summary>
+    /// Estrella de cinco puntas, la misma geometría que la pantalla de resultado.
+    /// Para una estrella "no ganada" no se cambia el color —<see cref="Dibujar"/>
+    /// fuerza alfa 1— sino la opacidad del elemento que devuelve <see cref="Crear"/>.
+    /// </summary>
+    static void Estrella(Painter2D p, Punto P, Color c)
+    {
+        p.fillColor = c;
+        p.BeginPath();
+        for (int i = 0; i < 10; i++)
+        {
+            // Alterna punta y valle: diez vértices, empezando arriba
+            float rad = (i % 2 == 0) ? 0.48f : 0.20f;
+            float ang = (-90f + i * 36f) * Mathf.Deg2Rad;
+            Vector2 v = P(0.5f + Mathf.Cos(ang) * rad, 0.5f + Mathf.Sin(ang) * rad);
+            if (i == 0) p.MoveTo(v); else p.LineTo(v);
+        }
         p.ClosePath();
         p.Fill();
     }

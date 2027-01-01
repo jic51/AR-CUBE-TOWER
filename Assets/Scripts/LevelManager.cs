@@ -1,6 +1,4 @@
 using UnityEngine;
-using TMPro;
-using UnityEngine.UI;
 
 [System.Serializable]
 public class DatosNivel
@@ -316,133 +314,27 @@ public class LevelManager : MonoBehaviour
             panelSeleccionNivel.SetActive(false);
     }
 
-    // Alto de cada botón de nivel en la lista (unidades del canvas de 1080×1920).
-    // El prefab mide 90, pequeño para tocar con el dedo.
-    private const float AltoBotonNivel = 150f;
-
-    private ScrollRect _scrollNiveles;
+    // La lista de niveles se dibuja desde el 2027-01-01 con NivelesUI (UI
+    // Toolkit). Los campos de arriba —panelSeleccionNivel, contenedorBotones,
+    // prefabBotonNivel— siguen declarados a propósito: la escena los tiene
+    // asignados y quitarlos dejaría referencias rotas en el Inspector. Solo
+    // se usan ya para ocultar el panel viejo.
 
     /// <summary>
-    /// Mete el contenedor de botones dentro de un área con scroll. La escena solo
-    /// tenía el contenedor con layout, sin ScrollRect ni máscara: los botones que
-    /// no cabían quedaban fuera del panel y solo se veían 5 o 6. Se construye en
-    /// código para no depender de montarlo a mano en el Editor.
+    /// Abre la lista de niveles. Desde el 2027-01-01 la dibuja NivelesUI en
+    /// UI Toolkit; antes se instanciaba un prefab por nivel dentro de un
+    /// ScrollRect montado aquí en código. Se cambió porque en el teléfono los
+    /// nombres salían fuera de su caja: el prefab medía 90 de alto y aquí se
+    /// le forzaban 150 con un LayoutElement, pero sus textos tenían anclas
+    /// fijas al tamaño original y no seguían a la caja.
     /// </summary>
-    void AsegurarScroll()
-    {
-        if (_scrollNiveles != null || contenedorBotones == null) return;
-
-        var contenido = contenedorBotones as RectTransform;
-        _scrollNiveles = contenido.GetComponentInParent<ScrollRect>();
-        if (_scrollNiveles != null) return;   // alguien ya lo montó en la escena
-
-        // Viewport: del pie del panel hasta justo debajo del título (el título
-        // está anclado al centro a +544 con 244 de alto → su borde inferior ~+420)
-        var vpGO = new GameObject("ViewportNiveles", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
-        var vp   = vpGO.GetComponent<RectTransform>();
-        vp.SetParent(contenido.parent, false);
-        vp.SetSiblingIndex(contenido.GetSiblingIndex());
-        vp.anchorMin = new Vector2(0f, 0f);
-        vp.anchorMax = new Vector2(1f, 0.5f);
-        vp.offsetMin = new Vector2(60f, 80f);
-        vp.offsetMax = new Vector2(-60f, 400f);
-        // Imagen transparente: permite arrastrar también desde los huecos
-        vpGO.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
-
-        contenido.SetParent(vp, false);
-        contenido.anchorMin = new Vector2(0f, 1f);
-        contenido.anchorMax = new Vector2(1f, 1f);
-        contenido.pivot     = new Vector2(0.5f, 1f);
-        contenido.anchoredPosition = Vector2.zero;
-        contenido.sizeDelta = new Vector2(0f, contenido.sizeDelta.y);
-
-        var layout = contenido.GetComponent<VerticalLayoutGroup>();
-        if (layout != null)
-        {
-            layout.spacing = 16f;
-            layout.childControlWidth      = true;
-            layout.childForceExpandWidth  = true;
-            layout.childControlHeight     = true;    // usa el alto del LayoutElement
-            layout.childForceExpandHeight = false;
-        }
-        var fitter = contenido.GetComponent<ContentSizeFitter>();
-        if (fitter != null) fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        _scrollNiveles = vpGO.AddComponent<ScrollRect>();
-        _scrollNiveles.viewport          = vp;
-        _scrollNiveles.content           = contenido;
-        _scrollNiveles.horizontal        = false;
-        _scrollNiveles.vertical          = true;
-        _scrollNiveles.movementType      = ScrollRect.MovementType.Elastic;
-        _scrollNiveles.scrollSensitivity = 30f;
-    }
-
     public void MostrarSeleccionNivel(int nivelMaxDesbloqueado)
     {
-        if (panelSeleccionNivel == null) return;
-        panelSeleccionNivel.SetActive(true);
-        AsegurarScroll();
+        // El panel viejo puede seguir en la escena: que no se vea por detrás
+        if (panelSeleccionNivel != null)
+            panelSeleccionNivel.SetActive(false);
 
-        // Sacarlos del contenedor antes de destruirlos: Destroy actúa al final del
-        // fotograma y, mientras, seguirían contando en la altura de la lista
-        for (int h = contenedorBotones.childCount - 1; h >= 0; h--)
-        {
-            Transform hijo = contenedorBotones.GetChild(h);
-            hijo.SetParent(null, false);
-            Destroy(hijo.gameObject);
-        }
-
-        for (int i = 0; i < niveles.Length; i++)
-        {
-            int  indice       = i;
-            bool desbloqueado = i <= nivelMaxDesbloqueado;
-
-            GameObject boton = Instantiate(prefabBotonNivel, contenedorBotones);
-
-            // Sin "??": en el Editor GetComponent devuelve un falso nulo de Unity
-            if (!boton.TryGetComponent(out LayoutElement le)) le = boton.AddComponent<LayoutElement>();
-            le.preferredHeight = AltoBotonNivel;
-            le.minHeight       = AltoBotonNivel;
-
-            // ── Intentar usar BotonNivelUI (nuevo sistema con candado y colores) ──
-            var botonUI = boton.GetComponent<BotonNivelUI>();
-            if (botonUI != null)
-            {
-                botonUI.Configurar(
-                    niveles[i].nombre,
-                    niveles[i].etiquetaEspecial,
-                    niveles[i].descripcion,
-                    desbloqueado);
-            }
-            else
-            {
-                // ── Fallback: sistema anterior por texto (sin BotonNivelUI) ────
-                var textos  = boton.GetComponentsInChildren<TextMeshProUGUI>();
-                string etiq = string.IsNullOrEmpty(niveles[i].etiquetaEspecial)
-                              ? "" : " [" + niveles[i].etiquetaEspecial + "]";
-
-                if (textos.Length > 0) textos[0].text = niveles[i].nombre + etiq;
-                if (textos.Length > 1) textos[1].text = desbloqueado ? niveles[i].descripcion : "LOCKED";
-            }
-
-            // ── Botón interactivo y click ─────────────────────────────────────
-            var btn = boton.GetComponent<Button>();
-            if (btn != null)
-            {
-                btn.interactable = desbloqueado;
-                if (desbloqueado)
-                    btn.onClick.AddListener(() => SeleccionarNivel(indice));
-            }
-        }
-
-        // Desplazar la lista hasta el último nivel desbloqueado: con 40 niveles,
-        // obligar a bajar a mano hasta el nivel 23 cada vez sería molesto
-        if (_scrollNiveles != null && niveles.Length > 1)
-        {
-            Canvas.ForceUpdateCanvases();
-            int objetivo = Mathf.Clamp(nivelMaxDesbloqueado, 0, niveles.Length - 1);
-            _scrollNiveles.verticalNormalizedPosition = 1f - (float)objetivo / (niveles.Length - 1);
-        }
+        NivelesUI.Abrir(nivelMaxDesbloqueado);
     }
 
     public void SeleccionarNivel(int indice)
@@ -452,6 +344,10 @@ public class LevelManager : MonoBehaviour
 
         if (panelSeleccionNivel != null)
             panelSeleccionNivel.SetActive(false);
+
+        // Cerrar aquí y no en quien llama: a SeleccionarNivel se entra también
+        // desde el botón de "siguiente nivel" de la pantalla de resultado
+        NivelesUI.Cerrar();
 
         if (GameManager.Instance != null)
         {

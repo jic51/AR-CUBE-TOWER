@@ -804,3 +804,126 @@
     border-width: 1px;
     border-color: var(--color-borde);
 }
+
+/* =========================================================================
+   SELECCIÓN DE NIVEL
+   Sustituye a la lista de uGUI, donde los nombres se dibujaban fuera de su
+   caja porque el prefab medía 90 y LevelManager le forzaba 150 por
+   LayoutElement. Aquí cada fila se mide por su contenido: no hay alto fijo
+   que se pueda desincronizar del texto.
+   ========================================================================= */
+
+.capa-niveles { align-items: center; justify-content: center; }
+
+.niveles {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: var(--color-fondo);
+    padding: 90px 40px 40px 40px;
+}
+
+.niveles__cabecera { flex-direction: row; align-items: center; margin-bottom: 24px; }
+
+.niveles__volver {
+    width: 78px; height: 78px; margin: 0 20px 0 0; padding: 0;
+    font-size: var(--texto-l);
+    color: var(--color-texto);
+    background-color: var(--color-superficie);
+    border-width: 1px; border-color: var(--color-borde);
+    border-radius: var(--radio-m);
+}
+
+.niveles__titulo {
+    flex-grow: 1;
+    font-size: var(--texto-l);
+    -unity-font-style: bold;
+    color: var(--color-texto);
+}
+
+.niveles__saldos { flex-direction: row; }
+
+.niveles__scroll { flex-grow: 1; }
+
+/* ── Fila de nivel ────────────────────────────────────────────────────── */
+
+.nivel {
+    flex-direction: row;
+    align-items: center;
+    padding: 18px;
+    margin-bottom: 14px;
+    background-color: var(--color-superficie);
+    border-width: 1px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-l);
+}
+
+.nivel:active { background-color: var(--color-superficie-2); }
+
+/* Bloqueado: se ve, se lee y no invita a tocarlo. El candado azul gigante
+   de la lista vieja tapaba la descripción del nivel. */
+.nivel--bloqueado { opacity: 0.45; }
+
+.nivel__numero-caja {
+    width: 74px; height: 74px;
+    margin-right: 18px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-superficie-2);
+    border-radius: var(--radio-m);
+    flex-shrink: 0;
+}
+
+.nivel__numero {
+    font-size: var(--texto-m);
+    -unity-font-style: bold;
+    color: var(--color-texto);
+}
+
+.nivel__textos { flex-grow: 1; flex-shrink: 1; }
+
+.nivel__linea { flex-direction: row; align-items: center; flex-wrap: wrap; }
+
+.nivel__nombre {
+    font-size: var(--texto-s);
+    -unity-font-style: bold;
+    color: var(--color-texto);
+}
+
+/* En su propia píldora y sin encoger: en la lista vieja la etiqueta iba
+   pegada al nombre y se partía a media palabra ("[EFFICIEN CY]"). */
+.nivel__etiqueta {
+    margin-left: 12px;
+    padding: 3px 12px;
+    font-size: 16px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+    background-color: var(--color-fondo-2);
+    border-radius: var(--radio-pildora);
+    flex-shrink: 0;
+}
+
+.nivel__detalle {
+    margin-top: 6px;
+    font-size: 19px;
+    color: var(--color-texto-suave);
+    white-space: normal;
+}
+
+.nivel__datos {
+    margin-top: 6px;
+    font-size: 17px;
+    color: var(--color-texto-tenue);
+}
+
+.nivel__derecha {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 14px;
+    flex-shrink: 0;
+}
+
+.nivel__bloqueado {
+    font-size: 17px;
+    letter-spacing: 2px;
+    color: var(--color-texto-tenue);
+}
