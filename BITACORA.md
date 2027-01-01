@@ -571,7 +571,11 @@ Además de arreglar lo roto, la pantalla nueva enseña cosas que la vieja no: **
 
 **Verificación.** Sintaxis comprobada con el hook y con `tree-sitter` (32 archivos, 9.262 líneas, 0 errores), las 21 clases del C# cruzadas contra el USS (ninguna sin estilo), las llaves del USS equilibradas, y las APIs usadas comprobadas una a una contra su archivo (`CapaUI.NuevaCapa`, `Iconos.Crear`, `HudUI.Color*`, `EconomiaManager.Monedas/Gemas/Vidas`, `SaveSystem.Cargar`, `LevelManager.CUBO`). **Sigue sin compilar: aquí no hay Unity.** Queda por ver en el Editor.
 
-**Dato del usuario que cambia V12:** el APK del teléfono se compiló en la última sesión en el Mac, de finales de diciembre, no antes del corte de gemas. Ver el análisis de V12 más arriba: el código no puede pagar "First clear" en el nivel 9, así que el siguiente paso es volver al fotograma del aviso antes de tocar `CalcularGemas`.
+**De paso se cerraron dos fallos sin escribir una línea de código.** El usuario dijo que el APK lo compiló en la última sesión en el Mac, de finales de diciembre, lo que convertía V12 en un bug real. En vez de fiarse, se volvió al video: el fotograma del segundo 117, a resolución nativa, dice **13 CUBES / goal 4.5 m** (solo el nivel 9 tiene 13 cubos en los 40 niveles) y el aviso entero **"First clear · New record +2"**. Como `CalcularGemas()` no puede pagar eso en el nivel 9, **el APK es anterior al corte del 11 de octubre**, se compilara cuando se compilara. V12 se cierra recompilando.
+
+Y el mismo recorte tumbó **V18**: el aviso **cabe entero**, con unos 30 px de margen hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente. Fallo mío al leer el fotograma, no de la app.
+
+Hallazgo nuevo del mismo recorte, **V23**: el icono de las notificaciones es un cuadrado de color liso, no la moneda ni la gema dibujadas. Es apariencia, así que va al final de la cola.
 
 ### 2026-12-29 (revisado el 2027-01-01) — Dos videos en el teléfono: primera vez
 
@@ -593,13 +597,14 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 
 | # | Qué se ve | Dónde mirar |
 |---|---|---|
-| V12 | **Las gemas del nivel 9 pagaron "First clear"**, que el corte del nivel 6 debía impedir. +2 gemas = First clear (1) + New record (1). Probablemente **no es un bug sino un APK viejo** — ver abajo | `GameManager.CalcularGemas()` |
+| V12 | ❌ **No es un fallo.** Las gemas del nivel 9 pagaron "First clear", que el corte del nivel 6 debía impedir. **Demostrado el 2027-01-01 que el APK es anterior al corte** y que el código de hoy no puede pagar eso — ver abajo. Se cierra recompilando, no tocando código | — |
 | V13 | ✅ **La lista de niveles es ilegible.** Los nombres se dibujan **fuera** de sus cajas, el texto se parte a media palabra (`[EFFICIEN CY]`), las estrellas son cuadrados grises y los colores no son los del juego. Se elige nivel a ciegas. **Reescrita en UI Toolkit el 2027-01-01** (`NivelesUI.cs`) — sin compilar | `NivelesUI.cs` |
 | V14 | **Las tres pantallas viejas tapan la cámara por completo** con azul liso: menú principal, selección de nivel y **pausa**. En un juego AR, pausar muestra una pared azul | las 3 pantallas uGUI |
 | V15 | **La app no tiene ícono**: en el escritorio del teléfono sale el logo por defecto de Unity, igual que la otra app de Unity instalada | `m_BuildTargetIcons: []` |
 | V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
 | V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
-| V18 | La notificación **"First clear · New record" se sale por el borde derecho** de la pantalla y queda cortada | `NotificacionesUI` |
+| V18 | ❌ **Mal visto, no es un fallo.** Se anotó que la notificación "First clear · New record" se salía por el borde derecho. Recortado el fotograma a resolución nativa el 2027-01-01, **el aviso cabe entero** y le sobran unos 30 px hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente | — |
+| V23 | El **icono de las notificaciones es un cuadrado de color liso**, no la moneda ni la gema dibujadas. No es un fallo de dibujo: el USS le pone `background-color` y nunca se le mete una figura de `Iconos`. Es el único sitio de la interfaz nueva donde el recurso no se dibuja | `.notificacion__icono` |
 | V19 | **El botón Anchor sigue siendo pequeño, rojo y en una esquina** — es V8, nunca se arregló, y es la acción principal de toda la fase de setup | fase de setup |
 | V20 | **"Surface found! Hold steady…" se queda en pantalla** después de encontrar la superficie y colocar la plataforma | `SetupFase` |
 | V21 | El panel NEXT anuncia un cubo (**"Lead Block"**) cuando ya se usaron los 13 de 13 y no queda ninguno | `ProximoCuboIndicador` |
@@ -607,9 +612,18 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 
 **Sobre V12, que es el que parecía peor.** El nivel es sin duda el 9: `cubosMaximos = 13` (el HUD decía "13 of 13 cubes"), `tiempoLimite = 0` (el reloj marcaba `--`) y `metaAltura = 10 × CUBO`. En el índice 8, `pagaProgreso` es falso y "First clear" no debería aparecer.
 
-Se dio por hecho que **el APK del teléfono era anterior al corte**, porque la pantalla de resultado que se ve entró el 30 de septiembre con `2f12ac2` y el corte entró el 11 de octubre con `f1a31f9`, el último commit de código del proyecto. **El usuario dice que lo compiló en la última sesión en el Mac, que es de finales de diciembre**, así que esa explicación no se sostiene sin más.
+**Resuelto el 2027-01-01, y no es un fallo del código.** El usuario dijo que había compilado el APK en la última sesión en el Mac, de finales de diciembre, lo que habría convertido esto en un bug real. Así que se volvió al video en vez de fiarse de ninguna de las dos memorias.
 
-Y el código, leído entero, **no puede pagar "First clear" en el nivel 9**: con `nivel = 8`, `pagaProgreso` es falso y bloquea a la vez First clear y las 3 estrellas; `(8 + 1) % 5` no es 0, así que tampoco hay fin de bloque. Lo único que queda es "New record", una gema. Para que salieran dos, o el APK es anterior al corte o **se leyó mal el fotograma** — y hay motivo para sospecharlo, porque el aviso sale cortado por el borde derecho (V18) y "Block complete · New record" truncado se parece bastante. Pendiente: volver al fotograma antes de tocar nada.
+Lo que hay en el segundo 117 del primer video, recortado a resolución nativa, no deja lugar a dudas:
+
+- La tarjeta de resultado dice **13 CUBES** y **goal 4.5 m**. `cubosMaximos = 13` aparece **una sola vez** en los 40 niveles, en el 9. Es el nivel 9, sin discusión.
+- El aviso se lee entero: **"First clear · New record +2"**.
+
+Y el código de `CalcularGemas()` **no puede producir eso**: con `nivel = 8`, `pagaProgreso` es falso y bloquea a la vez First clear y las 3 estrellas; `(8 + 1) % 5` no es 0, así que tampoco hay fin de bloque. Lo máximo que puede pagar el nivel 9 hoy es **una** gema, la de New record.
+
+Conclusión: **el APK del teléfono es anterior al 11 de octubre**, se compilara cuando se compilara; lo más probable es que el Mac tuviera el repositorio atrasado al construirlo. **No hay nada que arreglar en el código.** Lo que toca es recompilar desde `main` al día y volver a jugar un nivel 7 o superior para confirmarlo.
+
+**Lección de método:** la fecha que recuerda una persona no gana a lo que se ve en el fotograma. Cuando las dos cosas no cuadran, se vuelve al video.
 
 ### 2026-12-30 (tarde) — Creados `CLAUDE.md`, los dos agentes y el hook de sintaxis
 
