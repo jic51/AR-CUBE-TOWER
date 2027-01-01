@@ -155,6 +155,7 @@ Ni repositorios nuevos ni servicios de pago: todo vive en el propio repositorio 
 | `CLAUDE.md` | Memoria del proyecto. Se carga sola en cada sesión: rutina, reglas de git, límites del entorno, convenciones de código y decisiones cerradas |
 | `.claude/agents/revisor-video.md` | Agente que repasa un video de juego con `ffmpeg` y reporta qué funciona y qué falla, con el segundo exacto |
 | `.claude/agents/auditor-bitacora.md` | Agente que contrasta esta bitácora contra el código y reporta lo que ya no es cierto |
+| `.claude/hooks/check-cs.py` + `.claude/settings.json` | Hook que, al guardar un `.cs`, comprueba el equilibrio de llaves, paréntesis y comillas. Python sin dependencias a propósito: `tree-sitter` funciona pero obliga a instalar Node en cada máquina, y un hook que no arranca no sirve |
 
 **Dato operativo:** un agente recién creado **no está disponible en la misma sesión**. Hay que abrir una sesión nueva para que `.claude/agents/` se cargue. Comprobado el 2026-12-30: la invocación falló con *"Agent type not found"* justo después de crear el archivo.
 
@@ -545,9 +546,47 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 
 ## Sesiones
 
-### 2026-12-30 (tarde) — Creados `CLAUDE.md` y los dos agentes
+### 2026-12-29 (revisado el 2027-01-01) — Dos videos en el teléfono: primera vez
 
-Hechas las tres piezas acordadas: `CLAUDE.md`, `.claude/agents/revisor-video.md` y `.claude/agents/auditor-bitacora.md`. Detalle en *Agentes y automatización*.
+Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primeras del dispositivo**: todas las anteriores eran del Editor con XR Simulation. Revisadas a 1 fotograma cada 4 s, con segunda pasada a 1 fps en el tramo del final de partida.
+
+**Lo primero y más importante: la app no se cayó, no se colgó y se completó un nivel entero.** No hay ningún fallo fatal en estos ocho minutos. Eso cierra una duda que llevaba abierta desde septiembre con cinco sesiones de código sin compilar encima.
+
+**Confirmado funcionando** (hasta ahora solo estaba "confirmado en código"):
+
+- Detección de planos y anclaje en alfombra y en mesa
+- HUD translúcido, con `--` en los niveles sin tiempo y barra de progreso que **se pone verde** al llegar a la meta
+- Panel NEXT con nombre y efecto del cubo
+- Botón de bajar plataforma con su anillo de enfriamiento, y aparece solo cuando toca
+- Los 4 segundos de gracia del último cubo, con el reloj en rojo
+- **Pantalla de resultado, la pieza mejor acabada**: una estrella rellena y dos de contorno con "Bronze" (el bug V1 está arreglado), altura **y** meta, recompensa en su propia fila, y NEXT LEVEL como botón principal
+- La meta se multiplica por la escala de la plataforma: `goal 4.5 m` con `CUBO = 0.15` y 10 cubos sale de una plataforma escalada ×3
+
+**Fallos encontrados, de más grave a más leve:**
+
+| # | Qué se ve | Dónde mirar |
+|---|---|---|
+| V12 | **Las gemas del nivel 9 pagaron "First clear"**, que el corte del nivel 6 debía impedir. +2 gemas = First clear (1) + New record (1). Probablemente **no es un bug sino un APK viejo** — ver abajo | `GameManager.CalcularGemas()` |
+| V13 | **La lista de niveles es ilegible.** Los nombres se dibujan **fuera** de sus cajas, el texto se parte a media palabra (`[EFFICIEN CY]`), las estrellas son cuadrados grises y los colores no son los del juego. Se elige nivel a ciegas | pantalla uGUI |
+| V14 | **Las tres pantallas viejas tapan la cámara por completo** con azul liso: menú principal, selección de nivel y **pausa**. En un juego AR, pausar muestra una pared azul | las 3 pantallas uGUI |
+| V15 | **La app no tiene ícono**: en el escritorio del teléfono sale el logo por defecto de Unity, igual que la otra app de Unity instalada | `m_BuildTargetIcons: []` |
+| V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
+| V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
+| V18 | La notificación **"First clear · New record" se sale por el borde derecho** de la pantalla y queda cortada | `NotificacionesUI` |
+| V19 | **El botón Anchor sigue siendo pequeño, rojo y en una esquina** — es V8, nunca se arregló, y es la acción principal de toda la fase de setup | fase de setup |
+| V20 | **"Surface found! Hold steady…" se queda en pantalla** después de encontrar la superficie y colocar la plataforma | `SetupFase` |
+| V21 | El panel NEXT anuncia un cubo (**"Lead Block"**) cuando ya se usaron los 13 de 13 y no queda ninguno | `ProximoCuboIndicador` |
+| V22 | La plataforma es un **plano gris opaco** que tapa el suelo real; con la escala ×3 del primer video cubre media habitación | material de la plataforma |
+
+**Sobre V12, que es el que parecía peor.** El nivel es sin duda el 9: `cubosMaximos = 13` (el HUD decía "13 of 13 cubes"), `tiempoLimite = 0` (el reloj marcaba `--`) y `metaAltura = 10 × CUBO`. En el índice 8, `pagaProgreso` es falso y "First clear" no debería aparecer.
+
+Pero **el APK del teléfono parece anterior al corte**. La prueba está en el propio video: la pantalla de resultado ya es la de UI Toolkit con las estrellas bien dibujadas, que entró el 30 de septiembre con `2f12ac2`; y el corte de gemas entró el 11 de octubre con `f1a31f9`, que es **el último commit de código del proyecto**. Un APK compilado entre esas dos fechas da exactamente lo que se ve. Lo confirma una recompilación y un nivel 7 o superior.
+
+### 2026-12-30 (tarde) — Creados `CLAUDE.md`, los dos agentes y el hook de sintaxis
+
+Hechas las tres piezas acordadas, y el hook después: `CLAUDE.md`, `.claude/agents/revisor-video.md`, `.claude/agents/auditor-bitacora.md` y `.claude/hooks/check-cs.py` con su `.claude/settings.json`. Detalle en *Agentes y automatización*.
+
+**El hook no usa `tree-sitter` al final.** Se probó y funciona, pero obliga a instalar dependencias de Node en cada máquina y en cada contenedor nuevo, y un hook que no arranca no sirve de nada. En su lugar, un script de Python sin dependencias que comprueba el equilibrio de llaves, paréntesis y comillas saltándose comentarios y cadenas. Probado: los 35 archivos `.cs` del proyecto pasan, y detecta llave sin cerrar, comilla sin cerrar y archivo truncado. No da falso positivo con una llave dentro de un comentario. Sigue sin ver tipos ni APIs de Unity.
 
 **El auditor encontró cinco desfases reales en su primera ejecución**, y el más instructivo es que **lo causó un commit propio**: `f1a31f9` (el corte de gemas del 2026-10-11) tocó `GameManager.cs` sin actualizar las referencias de la bitácora, y desplazó cuatro de ellas entre 37 y 376 líneas. Corregidas todas:
 
