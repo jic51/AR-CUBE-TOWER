@@ -1112,3 +1112,353 @@
 
 /* El icono de las dos barras se reutiliza tal cual de `.hud__pausa-icono`:
    es el mismo gesto, tiene que verse igual. */
+
+/* =========================================================================
+   MENÚ PRINCIPAL
+   Era la última pantalla con la interfaz original de uGUI, y la primera que
+   ve el jugador al abrir el juego. Fondo propio y opaco: aquí no hay AR que
+   enseñar y la cámara está apagada hasta que empieza una partida.
+   ========================================================================= */
+
+.capa-menu { }
+
+.menu__fondo {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: var(--color-fondo);
+}
+
+.menu__saldos {
+    position: absolute;
+    top: 70px; right: 30px;
+    flex-direction: row;
+}
+
+/* Perfil: se toca entero y abre Ajustes, que es donde se edita */
+.menu__perfil {
+    position: absolute;
+    top: 64px; left: 30px;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 8px 22px 8px 8px;
+    background-color: var(--color-vidrio);
+    border-width: 1px;
+    border-color: var(--color-vidrio-borde);
+    border-radius: var(--radio-pildora);
+    transition: scale 0.1s ease-out;
+}
+.menu__perfil:active { scale: 0.97 0.97; }
+
+.menu__avatar {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    background-color: var(--color-superficie-2);
+    border-radius: var(--radio-pildora);
+    -unity-background-scale-mode: scale-and-crop;
+}
+.menu__perfil-textos {
+    margin-left: 14px;
+    align-items: flex-start;
+}
+.menu__nombre {
+    font-size: var(--texto-s);
+    -unity-font-style: bold;
+    color: var(--color-texto);
+}
+.menu__racha {
+    margin-top: 1px;
+    font-size: 17px;
+    color: var(--color-oro);
+}
+
+/* Título centrado, con el cubo de la landing encima */
+.menu__centro {
+    position: absolute;
+    left: 0; right: 0;
+    top: 26%;
+    align-items: center;
+}
+.menu__marca { margin-bottom: var(--espacio-l); }
+
+.menu__titulo {
+    font-size: 72px;
+    -unity-font-style: bold;
+    letter-spacing: 8px;
+    color: var(--color-texto);
+}
+.menu__titulo--acento {
+    margin-top: -10px;
+    color: var(--color-oro);
+}
+
+/* Acciones abajo: el pulgar llega sin estirarse */
+.menu__acciones {
+    position: absolute;
+    left: 60px; right: 60px;
+    bottom: 150px;
+}
+.menu__jugar {
+    width: 100%;
+    margin: 0 0 var(--espacio-l) 0;
+    padding: 30px 0;
+    font-size: var(--texto-l);
+    -unity-font-style: bold;
+    letter-spacing: 8px;
+    color: var(--color-tinta);
+    background-color: var(--color-oro);
+    border-width: 0;
+    border-radius: var(--radio-m);
+    transition: scale 0.1s ease-out;
+}
+.menu__jugar:active { scale: 0.97 0.97; }
+
+.menu__fila { flex-direction: row; }
+
+.menu__boton {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin: 0 6px;
+    padding: 20px 0;
+    background-color: var(--color-superficie);
+    border-width: 1px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-m);
+    transition: scale 0.1s ease-out;
+}
+.menu__boton:active { scale: 0.96 0.96; }
+
+.menu__boton-texto {
+    margin-left: 12px;
+    font-size: var(--texto-s);
+    -unity-font-style: bold;
+    color: var(--color-texto-suave);
+}
+
+.menu__version {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 40px;
+    font-size: 16px;
+    -unity-text-align: middle-center;
+    color: var(--color-texto-tenue);
+}
+
+/* =========================================================================
+   AJUSTES
+   Lo único editable del perfil vive aquí. El nombre se saca del menú a
+   propósito: los campos de texto de UI Toolkit abren el teclado de Android
+   por otra vía y, si falla, es mejor que falle en una pantalla secundaria.
+   ========================================================================= */
+
+.capa-ajustes { }
+
+.ajustes__fondo {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: var(--color-fondo);
+}
+
+.ajustes__cabecera {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 150px;
+    flex-direction: row;
+    align-items: center;
+    padding: 50px 30px 0 30px;
+    background-color: var(--color-fondo-2);
+}
+.ajustes__volver {
+    width: 76px;
+    height: 76px;
+    margin: 0;
+    padding: 0;
+    font-size: 36px;
+    color: var(--color-texto);
+    background-color: var(--color-vidrio);
+    border-width: 1px;
+    border-color: var(--color-vidrio-borde);
+    border-radius: var(--radio-pildora);
+}
+.ajustes__titulo {
+    margin-left: var(--espacio-l);
+    font-size: var(--texto-m);
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    color: var(--color-texto);
+}
+
+.ajustes__scroll {
+    position: absolute;
+    left: 0; right: 0;
+    top: 150px; bottom: 0;
+    padding: var(--espacio-l) 30px 60px 30px;
+}
+
+.ajustes__seccion {
+    margin-top: var(--espacio-xl);
+    margin-bottom: var(--espacio-s);
+    font-size: 18px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: var(--color-texto-tenue);
+}
+
+.ajustes__fila {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 104px;
+    padding: var(--espacio-m) var(--espacio-l);
+    margin-bottom: var(--espacio-s);
+    background-color: var(--color-superficie);
+    border-radius: var(--radio-m);
+}
+.ajustes__etiqueta {
+    font-size: var(--texto-s);
+    color: var(--color-texto);
+}
+
+.ajustes__nombre {
+    width: 300px;
+    margin: 0;
+}
+/* El input interno del TextField: sin esto hereda el gris del tema por
+   defecto de Unity y no se parece a nada del juego */
+.ajustes__nombre .unity-base-text-field__input {
+    padding: 14px 18px;
+    font-size: var(--texto-s);
+    color: var(--color-texto);
+    background-color: var(--color-fondo);
+    border-width: 1px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-s);
+    --unity-cursor-color: var(--color-oro);
+    -unity-text-align: middle-right;
+}
+
+/* Interruptor: un botón entero que dice ON u OFF, no la casilla diminuta
+   del Toggle de UI Toolkit, que es imposible de acertar con un dedo */
+.ajustes__interruptor {
+    width: 110px;
+    margin: 0;
+    padding: 12px 0;
+    align-items: center;
+    background-color: var(--color-fondo);
+    border-width: 1px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-pildora);
+}
+.ajustes__estado {
+    font-size: 20px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: var(--color-texto-tenue);
+}
+.ajustes__estado--on { color: var(--color-exito); }
+
+/* Avatares: la fila cabe en el ancho de la fila, sin scroll propio */
+.ajustes__avatares {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 62%;
+}
+.ajustes__avatar {
+    width: 74px;
+    height: 74px;
+    margin: 4px;
+    padding: 0;
+    background-color: var(--color-superficie-2);
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--radio-pildora);
+    -unity-background-scale-mode: scale-and-crop;
+}
+.ajustes__avatar--elegido { border-color: var(--color-oro); }
+
+.ajustes__enlace {
+    width: 100%;
+    min-height: 92px;
+    margin: 0 0 var(--espacio-s) 0;
+    padding: var(--espacio-m) var(--espacio-l);
+    font-size: var(--texto-s);
+    -unity-text-align: middle-left;
+    color: var(--color-cielo);
+    background-color: var(--color-superficie);
+    border-width: 0;
+    border-radius: var(--radio-m);
+}
+
+.ajustes__version {
+    margin-top: var(--espacio-m);
+    font-size: 17px;
+    -unity-text-align: middle-center;
+    color: var(--color-texto-tenue);
+}
+
+/* Borrar: apagado y al final. No se parece a una acción que invite */
+.ajustes__borrar {
+    width: 100%;
+    margin-top: var(--espacio-xl);
+    padding: 20px 0;
+    font-size: var(--texto-s);
+    color: var(--color-vida);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--color-vida);
+    border-radius: var(--radio-m);
+}
+
+/* Diálogo de confirmación: la única acción sin vuelta atrás del juego */
+.ajustes__velo {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(4, 6, 16, 0.86);
+}
+.ajustes__dialogo {
+    width: 84%;
+    max-width: 820px;
+    padding: var(--espacio-xl);
+    background-color: var(--color-superficie);
+    border-width: 1px;
+    border-color: var(--color-vida);
+    border-radius: var(--radio-l);
+}
+.ajustes__dialogo-titulo {
+    font-size: var(--texto-m);
+    -unity-font-style: bold;
+    color: var(--color-vida);
+}
+.ajustes__dialogo-texto {
+    margin: var(--espacio-m) 0 var(--espacio-l) 0;
+    font-size: 21px;
+    white-space: normal;
+    color: var(--color-texto-suave);
+}
+.ajustes__dialogo-boton {
+    width: 100%;
+    margin: 0 0 var(--espacio-s) 0;
+    padding: 20px 0;
+    font-size: var(--texto-s);
+    -unity-font-style: bold;
+    border-radius: var(--radio-m);
+}
+/* El seguro va primero y destacado: el botón que se pulsa sin mirar tiene
+   que ser el que no rompe nada */
+.ajustes__dialogo-boton--seguro {
+    color: var(--color-tinta);
+    background-color: var(--color-oro);
+    border-width: 0;
+}
+.ajustes__dialogo-boton--peligro {
+    color: var(--color-vida);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--color-borde);
+}

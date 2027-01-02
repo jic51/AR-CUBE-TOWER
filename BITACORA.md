@@ -569,6 +569,39 @@ Todo eso queda escrito en `CLAUDE.md`, en *El repositorio en el Mac del usuario*
 
 **Regla nueva que salió de aquí:** mientras el usuario esté subiendo desde el Mac, **desde la nube no se sube nada**. Un commit de aquí en mitad de su `push` se lo rechaza, y ya pasó dos veces seguidas esta noche.
 
+### 2027-01-02 — Arreglo 5: el menú principal y los ajustes
+
+**Con esto se cierra la migración de interfaz.** El menú era la última pantalla que seguía siendo la original, y la peor donde dejarla: es la primera que ve el jugador al abrir el juego, así que decidía cómo se percibe el producto entero.
+
+**Dos decisiones del usuario antes de empezar** (preguntadas porque cambiaban el diseño):
+
+1. **El nombre se edita en Ajustes, no en el menú.** Los campos de texto de UI Toolkit abren el teclado de Android por una vía distinta a la de uGUI. Si falla, mejor que falle en una pantalla secundaria y no en la primera: el menú sigue funcionando y se puede jugar igual. Es además donde la gente busca esa opción.
+2. **PLAY abre la lista de niveles**, no la última partida. El jugador ve su progreso y sus estrellas antes de entrar, que es justo el momento en que decide si sigue jugando.
+
+| Archivo | Qué |
+|---|---|
+| `Assets/Scripts/UI/MenuUI.cs` | Nuevo. Fondo opaco, título con el cubo de la landing, perfil que abre Ajustes, PLAY grande, Store y Settings, y barra propia de monedas, gemas y vidas |
+| `Assets/Scripts/UI/AjustesUI.cs` | Nuevo. Nombre, avatar, sonido, vibración, privacidad, términos, versión y borrado con confirmación |
+| `Assets/Scripts/UI/Iconos.cs` | Tres iconos más dibujados con `Painter2D`: engranaje, lista y bolsa |
+| `Assets/Scripts/GameManager.cs` | `case Menu` abre `MenuUI` y apaga el panel viejo; el bonus diario ya no enciende el header; `AjustesUI.AplicarPreferencias()` al arrancar |
+| `Assets/Scripts/UI/HudUI.cs` | Las monedas animadas ahora consultan también el menú, donde cae el bonus diario |
+
+**Por qué el selector de avatar se rehízo en vez de reutilizar el `AvatarPickerUI` viejo:** ese es uGUI, y el Canvas queda **por debajo** del panel de UI Toolkit (`sortingOrder = 100`). Se habría abierto invisible. El mismo motivo, al revés, que la trampa del `EventSystem` anotada el 2027-01-02.
+
+**Por qué los interruptores no usan el `Toggle` de UI Toolkit:** su casilla es demasiado pequeña para un dedo y no se puede estilar bien. Son botones enteros que dicen ON u OFF.
+
+**En el diálogo de borrado, el botón seguro va primero y destacado.** Es la única acción del juego sin vuelta atrás, y el botón que se pulsa sin mirar tiene que ser el que no rompe nada.
+
+**Privacidad y términos ya existían** en la landing (`docs/privacy.html`, `docs/terms.html`, publicadas en `jic51.github.io/AR-CUBE-TOWER`), así que se enlazan con `Application.OpenURL`. Las tiendas exigen que sean accesibles desde dentro de la app.
+
+**Dos bugs propios, cazados antes de subir.** El primero era de compilación: `MenuUI.Abrir()` llamaba a `m.Refrescar()`, y `Refrescar()` es estático — C# no deja llamar un método estático a través de una instancia. El segundo, que el contador del menú saltaba al total en vez de subir con las monedas del bonus, porque leía el saldo real; ahora lee `PlayerHeaderUI.MonedasMostradas`, que descuenta lo que sigue en el aire.
+
+**Comprobación que merece la pena repetir:** `PlayerHeaderUI.Mostrar(true)` ya no aparece en ningún archivo. La barra vieja queda retirada del todo, que era la mitad pendiente de V25. El componente sigue existiendo porque `AnimadorMonedas` usa sus contadores estáticos, que funcionan con el objeto desactivado.
+
+**Verificación.** `tree-sitter`: 36 archivos, 10.833 líneas, 0 errores. Clases cruzadas contra el USS (ninguna sin estilo), 200 llaves equilibradas, GUIDs sin duplicados, y un barrido nuevo que busca llamadas a métodos estáticos desde una instancia — que es lo que cazó el primer bug. **Sin compilar.**
+
+**Qué queda en uGUI:** nada de la interfaz principal. Siguen ahí `PanelConfiguracion`, `AvatarPickerUI`, `BotonNivelUI` y `PlayerHeaderUI` como componentes muertos o de apoyo, pendientes de una limpieza que conviene hacer con Unity delante para no romper referencias de la escena.
+
 ### 2027-01-02 — Arreglo 4: la victoria, por fin celebrada
 
 **Lo que pidió el usuario, literal:** *"cada vez que el usuario gana una partida hay que hacerle que lo vea, debemos mostrar la pagida de you won sin el fondo que muestra el juego de la camara, y en ese momento desactivar la camara y la busqueda de planos para darle un descanso al telefono, con las monedas que se gano moviendose hacia el monton de arriba y tambien las estrellas viajando y metiendose en su lugar y parpadeando como en candy cruch. y que el usuario decida si quiere seguir o parar o ir al menu"*.
@@ -703,12 +736,14 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 | V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
 | V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
 | V18 | ❌ **Mal visto, no es un fallo.** Se anotó que la notificación "First clear · New record" se salía por el borde derecho. Recortado el fotograma a resolución nativa el 2027-01-01, **el aviso cabe entero** y le sobran unos 30 px hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente | — |
+| V31 | ✅ **El bonus diario se sumaba sin que se viera.** Encendía el header viejo solo para esa animación, y quedaba flotando sobre el menú con la tipografía antigua; si además era el primer arranque y el jugador no había jugado nunca, `HudUI` no existía todavía y nadie había dicho adónde volaban las monedas. **Corregido el 2027-01-02** | `MenuUI`, `GameManager` |
+| V32 | ✅ **El sonido volvía encendido en cada sesión.** Las preferencias solo se aplicaban en el `Start()` del panel de configuración viejo, que ya no se usa. **Corregido el 2027-01-02**: `AjustesUI.AplicarPreferencias()` desde `GameManager.Start()`, con las mismas claves de `PlayerPrefs` para no perder lo que el jugador ya había elegido | `AjustesUI`, `GameManager` |
 | V29 | ✅ **Las monedas de la victoria volaban a una esquina vacía.** `AnimadorMonedas` (uGUI) apunta al contador del header, que en la pantalla de resultado está oculto. Se desvió al chip del premio, pero ese es el punto de SALIDA, así que salían y entraban en el mismo sitio. **Corregido el 2027-01-02**: la anima `ResultadoUI` dentro de su propio panel | `ResultadoUI`, `GameManager` |
 | V30 | ✅ **El premio del anuncio se animaba por separado y tarde.** Llegaba después de abrir la tarjeta, así que el contador se quedaba quieto y volvía a moverse solo. **Corregido el 2027-01-02**: se suma al premio del nivel y vuela con él, en una sola celebración | `GameManager.CerrarAdYMostrarGameOver()` |
 | V27 | ✅ **Las filas de la tienda se arrastraban fuera de su sitio y se quedaban ahí.** El `ScrollView` de UI Toolkit viene en `Unrestricted`: la lista se queda donde la suelta el dedo, aunque sea fuera de sus límites. **Corregido el 2027-01-02** con `touchScrollBehavior = Elastic`, en la tienda y en la lista de niveles | `TiendaUI`, `NivelesUI` |
 | V28 | ✅ **No se podía pausar ni salir hasta anclar la plataforma.** Si el teléfono no encontraba superficie, el jugador quedaba atrapado en el setup y la única salida era matar la app. **Corregido el 2027-01-02**: botón de pausa también durante el setup, y volver de la pausa no reinicia el escaneo | `SetupUI`, `GameManager` |
 | V24 | ✅ El **botón ANCHOR quedó con forma de óvalo**: 140 px de alto y casi todo el ancho con el radio de píldora. Además dorado, que en este tema significa "esto cuesta dinero", cuando la acción es confirmar y empezar. **Corregido el 2027-01-02**: rectángulo de esquinas suaves y verde | `.setup__anclar` |
-| V25 | 🔸 **Mitad hecha.** La barra superior y el menú principal desentonaban con el resto de la interfaz: siguen siendo los originales de uGUI, con otros colores, otra tipografía y otros botones | `PlayerHeaderUI`, menú |
+| V25 | ✅ **La barra superior y el menú principal desentonaban** con el resto de la interfaz: eran los originales de uGUI, con otros colores, otra tipografía y otros botones. **Corregido del todo el 2027-01-02**: `MenuUI` y `AjustesUI` en UI Toolkit, y `PlayerHeaderUI.Mostrar(true)` ya no se llama desde ningún sitio | `MenuUI`, `AjustesUI` |
 | V26 | ✅ **La victoria no se celebraba.** La tarjeta de resultado salía sobre la cámara en vivo, sin apagar ni cámara ni detección de planos, y las monedas y estrellas aparecían ya puestas en vez de viajar a su sitio. **Corregido el 2027-01-02**: fondo opaco, AR apagado, estrellas que caen una a una con destello, y monedas que vuelan a una barra de saldos propia con el contador subiendo | `ResultadoUI`, `GameManager` |
 | V23 | El **icono de las notificaciones es un cuadrado de color liso**, no la moneda ni la gema dibujadas. No es un fallo de dibujo: el USS le pone `background-color` y nunca se le mete una figura de `Iconos`. Es el único sitio de la interfaz nueva donde el recurso no se dibuja | `.notificacion__icono` |
 | V19 | ✅✅ **Confirmado en el teléfono el 2027-01-01**, aunque con queja de forma — ver V24. El botón Anchor era pequeño, rojo y en una esquina — venía de V8, nunca arreglado, y es la acción principal de toda la fase de setup. **Rehecho el 2027-01-02** en UI Toolkit: ancho, dorado, abajo y en el centro, con latido | `SetupUI.cs` |

@@ -27,6 +27,9 @@ public static class Iconos
         Escudo,
         Cubo,
         Estrella,  // puntuación de un nivel en la lista
+        Engranaje, // ajustes
+        Lista,     // selección de nivel
+        Bolsa,     // tienda
     }
 
     /// <summary>Crea un elemento cuadrado que se pinta solo. Nunca captura toques.</summary>
@@ -65,7 +68,10 @@ public static class Iconos
             case Icono.Pesa:    Pesa(p, P, lado, color);    break;
             case Icono.Escudo:  Escudo(p, P, color);        break;
             case Icono.Cubo:    Cubo(p, P, color);          break;
-            case Icono.Estrella: Estrella(p, P, color);     break;
+            case Icono.Estrella: Estrella(p, P, color);      break;
+            case Icono.Engranaje: Engranaje(p, P, lado, color); break;
+            case Icono.Lista:    Lista(p, P, color);         break;
+            case Icono.Bolsa:    Bolsa(p, P, lado, color);   break;
         }
     }
 
@@ -262,5 +268,68 @@ public static class Iconos
         Poligono(p, Aclarar(c, 1.30f), P(0.5f, 0.02f), P(0.98f, 0.26f), P(0.5f, 0.50f), P(0.02f, 0.26f));
         Poligono(p, c,                 P(0.02f, 0.26f), P(0.5f, 0.50f), P(0.5f, 0.98f), P(0.02f, 0.74f));
         Poligono(p, Oscurecer(c, 0.62f), P(0.5f, 0.50f), P(0.98f, 0.26f), P(0.98f, 0.74f), P(0.5f, 0.98f));
+    }
+
+    /// <summary>
+    /// Engranaje de ajustes. Ocho dientes trapeciales y el agujero del centro
+    /// recortado con el color del fondo: Painter2D no tiene regla de relleno par
+    /// e impar, así que un anillo de verdad no se puede hacer de una pasada.
+    /// </summary>
+    static void Engranaje(Painter2D p, Punto P, float lado, Color c)
+    {
+        Vector2 centro = P(0.5f, 0.5f);
+        const int dientes = 8;
+        float paso = 360f / dientes;
+
+        // Cuatro vértices por diente: valle, sube, meseta, baja
+        float[] desfase = { -0.22f, -0.14f, 0.14f, 0.22f };
+        float[] radio   = {  0.34f,  0.48f, 0.48f, 0.34f };
+
+        p.fillColor = c;
+        p.BeginPath();
+        for (int i = 0; i < dientes; i++)
+        {
+            for (int j = 0; j < 4; j++)
+            {
+                float ang = (i * paso + paso * desfase[j]) * Mathf.Deg2Rad;
+                Vector2 v = P(0.5f + Mathf.Cos(ang) * radio[j],
+                              0.5f + Mathf.Sin(ang) * radio[j]);
+                if (i == 0 && j == 0) p.MoveTo(v); else p.LineTo(v);
+            }
+        }
+        p.ClosePath();
+        p.Fill();
+
+        // El agujero. Se pinta del color del fondo del tema, no transparente:
+        // el icono vive siempre sobre --color-fondo o sobre vidrio oscuro
+        Disco(p, new Color(0.055f, 0.067f, 0.141f), centro, lado * 0.17f);
+    }
+
+    /// <summary>Lista de niveles: tres filas con su viñeta.</summary>
+    static void Lista(Painter2D p, Punto P, Color c)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            float y = 0.22f + i * 0.28f;
+            // Viñeta cuadrada, como el número de nivel en la lista real
+            Poligono(p, c, P(0.10f, y - 0.07f), P(0.26f, y - 0.07f),
+                           P(0.26f, y + 0.07f), P(0.10f, y + 0.07f));
+            // Renglón
+            Poligono(p, Oscurecer(c, 0.80f), P(0.36f, y - 0.05f), P(0.92f, y - 0.05f),
+                                             P(0.92f, y + 0.05f), P(0.36f, y + 0.05f));
+        }
+    }
+
+    /// <summary>Tienda: bolsa con asa.</summary>
+    static void Bolsa(Painter2D p, Punto P, float lado, Color c)
+    {
+        // Asa primero, para que el cuerpo la tape por abajo
+        p.strokeColor = Aclarar(c, 1.25f);
+        p.lineWidth   = lado * 0.09f;
+        p.BeginPath();
+        p.Arc(P(0.5f, 0.38f), lado * 0.19f, 180f, 360f);
+        p.Stroke();
+
+        Poligono(p, c, P(0.16f, 0.36f), P(0.84f, 0.36f), P(0.92f, 0.94f), P(0.08f, 0.94f));
     }
 }

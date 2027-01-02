@@ -126,13 +126,13 @@ public class HudUI : MonoBehaviour
         // Las monedas y gemas animadas vuelan hasta estos contadores. El header
         // viejo se oculta en partida, así que sin esto volarían a un icono
         // invisible y el efecto se perdería.
-        // La pantalla de resultado manda cuando está abierta: ahí el HUD no se
-        // ve y las monedas volarían a un contador invisible, cruzando por
-        // encima de los botones
+        // La pantalla que esté abierta manda, porque el HUD no se ve en
+        // ninguna de ellas y las monedas volarían a un contador invisible:
+        // el resultado, y si no el menú, donde cae el bonus diario
         AnimadorMonedas.ObjetivoMonedasPantalla =
-            () => ResultadoUI.PuntoMonedas() ?? PuntoPantalla(_monedas);
+            () => ResultadoUI.PuntoMonedas() ?? MenuUI.PuntoMonedas() ?? PuntoPantalla(_monedas);
         AnimadorMonedas.ObjetivoGemasPantalla   =
-            () => ResultadoUI.PuntoGemas()   ?? PuntoPantalla(_gemas);
+            () => ResultadoUI.PuntoGemas()   ?? MenuUI.PuntoGemas()   ?? PuntoPantalla(_gemas);
 
         // ── Comodines ─────────────────────────────────────────────────────
         // El inventario solo se veía abriendo la tienda. Puesto bajo los

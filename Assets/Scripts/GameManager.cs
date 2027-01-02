@@ -188,6 +188,11 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
+        // Sonido y vibración como los dejó el jugador. Sin esto el sonido
+        // vuelve encendido en cada sesión por mucho que él lo apague: el panel
+        // viejo lo aplicaba en su propio Start(), y ese panel ya no se usa.
+        AjustesUI.AplicarPreferencias();
+
         // Calcular vidas regeneradas offline
         EconomiaManager.Instance?.InicializarAlArrancar();
 
@@ -329,6 +334,10 @@ public class GameManager : MonoBehaviour
         // aquí; cualquier otro cambio de estado la cierra
         if (nuevoEstado != EstadoJuego.GameOver) ResultadoUI.Ocultar();
 
+        // El menú solo existe en el menú. Sin esto se quedaba de fondo opaco
+        // tapando la cámara en cuanto el jugador pulsaba PLAY.
+        if (nuevoEstado != EstadoJuego.Menu) { MenuUI.Cerrar(); AjustesUI.Cerrar(); }
+
         if (nuevoEstado != EstadoJuego.Pausa) PausaUI.Cerrar();
 
         // La capa del setup se apaga en cualquier otro estado, la pausa
@@ -355,10 +364,15 @@ public class GameManager : MonoBehaviour
         switch (nuevoEstado)
         {
             case EstadoJuego.Menu:
-                panelMenuPrincipal.SetActive(true);
+                // El panel viejo de uGUI queda retirado: lo sustituye MenuUI.
+                // Era la última pantalla con la interfaz original, y la primera
+                // que ve el jugador al abrir el juego.
+                if (panelMenuPrincipal) panelMenuPrincipal.SetActive(false);
+                MenuUI.Abrir();
                 if (sesionAR) sesionAR.enabled = false;
                 Time.timeScale = 1;
-                // Header oculto en el menú principal — el menú ya muestra avatar + nombre
+                // Header oculto en el menú principal — MenuUI ya lleva su propia
+                // barra de monedas, gemas y vidas
                 PlayerHeaderUI.Mostrar(false);
                 break;
 
@@ -723,9 +737,12 @@ public class GameManager : MonoBehaviour
     {
         yield return new WaitForSecondsRealtime(delay);
 
+        // El header viejo ya no se enciende aquí: MenuUI lleva su propia barra
+        // de recursos y está a la vista mientras el jugador esté en el menú.
+        // Antes había que encenderlo solo para esto, y quedaba flotando sobre
+        // el menú con la tipografía y los colores de la interfaz antigua.
         bool enMenu = estadoActual == EstadoJuego.Menu;
-        if (enMenu) PlayerHeaderUI.Mostrar(true);
-        yield return null;   // un fotograma para que el header calcule su layout
+        yield return null;   // un fotograma para que la barra calcule su layout
 
         // Racha: sigue si el último día jugado fue ayer; si no, vuelve a 1
         string ayer = System.DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
@@ -746,15 +763,16 @@ public class GameManager : MonoBehaviour
             EconomiaManager.Instance?.GanarGemas(EconomiaManager.GEMAS_RACHA);
             StartCoroutine(MensajeGemasTras(RetrasoGemas, EconomiaManager.GEMAS_RACHA,
                                             $"{EconomiaManager.DIAS_RACHA}-day streak"));
-            yield return new WaitForSecondsRealtime(RetrasoGemas);   // que el header siga visible
+            yield return new WaitForSecondsRealtime(RetrasoGemas);
         }
 
         // Duración aproximada de la animación completa + un momento para verlo
         yield return new WaitForSecondsRealtime(2.8f);
 
-        // Solo se oculta si el jugador sigue en el menú (si ya entró a jugar,
-        // el header lo gobierna CambiarEstado)
-        if (enMenu && estadoActual == EstadoJuego.Menu) PlayerHeaderUI.Mostrar(false);
+        // La barra del menú no hay que apagarla —es parte del menú— pero sí
+        // repintarla: las monedas las anima AnimadorMonedas contra el header
+        // retenido, y el contador propio del menú no se entera de eso
+        if (enMenu && estadoActual == EstadoJuego.Menu) MenuUI.Refrescar();
     }
 
     // Umbrales de estrellas sobre la meta (2026-09-22). La partida no termina
