@@ -927,3 +927,52 @@
     letter-spacing: 2px;
     color: var(--color-texto-tenue);
 }
+
+/* =========================================================================
+   FASE DE COLOCACIÓN (SETUP)
+   El botón de anclar abre la partida y es el único momento en que el
+   jugador todavía no sabe qué hacer. El viejo era pequeño, rojo y estaba
+   en una esquina; este va abajo, en el centro, ancho y en el dorado de
+   acción principal. El mensaje guía va en vidrio porque se lee sobre una
+   pared blanca igual que sobre una alfombra oscura.
+   ========================================================================= */
+
+.setup__guia {
+    position: absolute;
+    top: 190px;
+    left: 60px;
+    right: 60px;
+    padding: 18px 26px;
+    align-items: center;
+    background-color: var(--color-vidrio);
+    border-width: 1px;
+    border-color: var(--color-vidrio-borde);
+    border-radius: var(--radio-l);
+}
+
+.setup__guia-texto {
+    font-size: var(--texto-s);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--color-texto);
+    white-space: normal;
+}
+
+.setup__anclar {
+    position: absolute;
+    left: 90px;
+    right: 90px;
+    bottom: 180px;
+    height: 140px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--texto-l);
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: var(--color-tinta);
+    background-color: var(--color-oro);
+    border-width: 0;
+    border-radius: var(--radio-pildora);
+}
+
+.setup__anclar:active { background-color: rgb(232, 176, 56); }

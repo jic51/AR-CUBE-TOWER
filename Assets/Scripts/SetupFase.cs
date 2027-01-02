@@ -64,6 +64,9 @@ public class SetupFase : MonoBehaviour
     void OnDisable()
     {
         EnhancedTouchSupport.Disable();
+        // Si se sale del setup por pausa o por menú, que no quede el botón
+        // dorado flotando sobre otra pantalla
+        SetupUI.Ocultar();
     }
 
     void Start()
@@ -91,6 +94,7 @@ public class SetupFase : MonoBehaviour
 
         if (botonAnclar) botonAnclar.SetActive(false);
         if (textoGuiaAR) textoGuiaAR.gameObject.SetActive(false);
+        SetupUI.Ocultar();   // por si se reutiliza tras un retry
 
         StopAllCoroutines();
         StartCoroutine(SecuenciaInicioAR());
@@ -113,23 +117,41 @@ public class SetupFase : MonoBehaviour
         plataformaPermitida = true;
     }
 
-    IEnumerator GuiaTresPasos()
+    /// <summary>
+    /// Guía de colocación. **Corre en todos los niveles** desde el 2027-01-02.
+    /// Antes solo corría en el nivel 1, así que en el 2 y siguientes el último
+    /// mensaje que se veía era "Surface found! Hold steady..." y ahí se
+    /// quedaba hasta anclar, diciéndole al jugador que esperase quieto cuando
+    /// lo que tocaba era colocar la plataforma y pulsar (V20).
+    ///
+    /// Los dos primeros pasos enseñan los gestos y solo salen la primera vez:
+    /// repetirlos cada partida estorba.
+    /// </summary>
+    IEnumerator GuiaColocacion()
     {
-        MostrarTextoGuia("Move your phone to position the platform");
-        yield return new WaitForSeconds(4f);
-        if (estaAnclado) yield break;
-        MostrarTextoGuia("Pinch with 2 fingers to resize  ·  Twist to rotate");
-        yield return new WaitForSeconds(4f);
-        if (estaAnclado) yield break;
-        MostrarTextoGuia("Tap ANCHOR when you're ready!");
-        // Texto persiste hasta que el jugador ancle — se oculta en AnclarPlataforma()
+        if (LevelManager.NivelSeleccionado == 0)
+        {
+            MostrarTextoGuia("Move your phone to position the platform");
+            yield return new WaitForSeconds(4f);
+            if (estaAnclado) yield break;
+            MostrarTextoGuia("Pinch with 2 fingers to resize  ·  Twist to rotate");
+            yield return new WaitForSeconds(4f);
+            if (estaAnclado) yield break;
+        }
+
+        MostrarTextoGuia("Tap ANCHOR HERE to start");
+        // Persiste hasta que el jugador ancle — se oculta en AnclarPlataforma()
     }
 
+    /// <summary>
+    /// El mensaje guía lo pinta ahora SetupUI (UI Toolkit). El TextMeshPro
+    /// `textoGuiaAR` de la escena se queda apagado: era texto suelto sobre la
+    /// cámara y no se leía sobre una pared blanca.
+    /// </summary>
     void MostrarTextoGuia(string texto)
     {
-        if (textoGuiaAR == null) return;
-        textoGuiaAR.gameObject.SetActive(true);
-        textoGuiaAR.text = texto;
+        SetupUI.Guia(texto);
+        if (textoGuiaAR != null) textoGuiaAR.gameObject.SetActive(false);
     }
 
     // ── Update ────────────────────────────────────────────────────────────────
@@ -158,14 +180,18 @@ public class SetupFase : MonoBehaviour
         }
         else if (touches.Count == 1)
         {
-            // Ignorar el toque si cayó sobre un elemento UI (botón ANCHOR, etc.)
-            // Evita que al presionar el botón la plataforma salte a los pies del jugador
+            // Ignorar el toque si cayó sobre interfaz. Sin esto, el mismo dedo
+            // que pulsa ANCHOR mueve la plataforma a los pies del jugador.
+            //
+            // Hacen falta las dos comprobaciones: el EventSystem ve el uGUI que
+            // queda en la escena, pero NO ve la capa de UI Toolkit donde vive
+            // ahora el botón de anclar, y de eso responde SetupUI.TocaAnclar.
             var pe = new UnityEngine.EventSystems.PointerEventData(
                 UnityEngine.EventSystems.EventSystem.current)
                 { position = touches[0].screenPosition };
             var hits2D = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
             UnityEngine.EventSystems.EventSystem.current?.RaycastAll(pe, hits2D);
-            if (hits2D.Count == 0)
+            if (hits2D.Count == 0 && !SetupUI.TocaAnclar(touches[0].screenPosition))
                 ArrastrarPlataforma(touches[0].screenPosition);
         }
 
@@ -219,9 +245,8 @@ public class SetupFase : MonoBehaviour
             var rb = cuboFantasmaActual.GetComponent<Rigidbody>();
             if (rb != null) rb.isKinematic = true;
 
-            botonAnclar.SetActive(true);
-            if (LevelManager.NivelSeleccionado == 0)
-                StartCoroutine(GuiaTresPasos());
+            SetupUI.MostrarAnclar(true, AnclarPlataforma);
+            StartCoroutine(GuiaColocacion());
 
             // Tutorial paso 1: plataforma creada por primera vez
             TutorialManager.Instance?.IrAPaso(1);
@@ -395,9 +420,10 @@ public class SetupFase : MonoBehaviour
         }
 
         estaAnclado = true;
-        botonAnclar.SetActive(false);
+        SetupUI.Ocultar();
+        if (botonAnclar) botonAnclar.SetActive(false);
 
-        // Parar todas las coroutines del setup (incluye GuiaTresPasos)
+        // Parar todas las coroutines del setup (incluye GuiaColocacion)
         StopAllCoroutines();
 
         // Ocultar el cubo fantasma

@@ -1,0 +1,161 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// <summary>
+/// Interfaz de la fase de colocación (setup) en UI Toolkit: el mensaje guía de
+/// arriba y el botón de anclar de abajo.
+///
+/// Lo que arregla del setup viejo (video del 2026-12-29, V19 y V20):
+///   · El botón ANCHOR era pequeño, rojo y estaba en una esquina. Es la acción
+///     que abre la partida, en el único momento en que el jugador todavía no
+///     sabe qué hacer, y había que buscarlo. Ahora es ancho, dorado —el color
+///     de acción principal del juego—, va abajo y en el centro, y late para que
+///     no haya que buscarlo.
+///   · El mensaje guía era un TextMeshPro suelto sobre la cámara. Ahora va en
+///     una píldora translúcida, que se lee igual sobre una pared blanca que
+///     sobre una alfombra oscura.
+///
+/// Cuidado con los toques: en AR la capa NO puede capturarlos (lo dice
+/// <see cref="CapaUI"/>), solo el botón. Y como SetupFase mueve la plataforma
+/// con el toque, necesita saber si el dedo cayó sobre el botón: para eso está
+/// <see cref="TocaAnclar"/>, porque el EventSystem de uGUI no ve esta capa.
+/// </summary>
+public class SetupUI : MonoBehaviour
+{
+    private static SetupUI _instancia;
+
+    private VisualElement _capa, _pildora;
+    private Label         _texto;
+    private Button        _anclar;
+    private Action        _alAnclar;
+    private bool          _botonVisible;
+
+    // ── API ───────────────────────────────────────────────────────────────
+
+    /// <summary>Mensaje guía de arriba. Cadena vacía o null lo oculta.</summary>
+    public static void Guia(string texto)
+    {
+        if (string.IsNullOrEmpty(texto))
+        {
+            if (_instancia != null) _instancia._pildora.style.display = DisplayStyle.None;
+            return;
+        }
+        var s = Instancia();
+        s._texto.text = texto;
+        s._pildora.style.display = DisplayStyle.Flex;
+        s._capa.style.display    = DisplayStyle.Flex;
+    }
+
+    /// <summary>Muestra u oculta el botón de anclar. alPulsar solo hace falta al mostrarlo.</summary>
+    public static void MostrarAnclar(bool visible, Action alPulsar = null)
+    {
+        if (!visible)
+        {
+            if (_instancia == null) return;
+            _instancia._botonVisible = false;
+            _instancia._anclar.style.display = DisplayStyle.None;
+            return;
+        }
+
+        var s = Instancia();
+        s._alAnclar     = alPulsar;
+        s._botonVisible = true;
+        s._anclar.style.display = DisplayStyle.Flex;
+        s._capa.style.display   = DisplayStyle.Flex;
+    }
+
+    /// <summary>Se acabó el setup: fuera mensaje y botón.</summary>
+    public static void Ocultar()
+    {
+        if (_instancia == null) return;      // nunca crea la instancia al cerrar
+        _instancia._botonVisible = false;
+        // Cada pieza por separado, no solo la capa: si solo se ocultara la
+        // capa, el siguiente mensaje guía la volvería a mostrar y con ella
+        // reaparecería el botón de anclar sin que haya plataforma todavía
+        _instancia._pildora.style.display = DisplayStyle.None;
+        _instancia._anclar.style.display  = DisplayStyle.None;
+        _instancia._capa.style.display    = DisplayStyle.None;
+    }
+
+    /// <summary>
+    /// ¿Ese punto de pantalla cae sobre el botón de anclar? SetupFase lo
+    /// pregunta antes de arrastrar la plataforma: sin esto, el mismo toque que
+    /// pulsa ANCHOR mueve la plataforma a los pies del jugador.
+    ///
+    /// Se le suma un margen porque el dedo tapa el botón y nadie acierta al píxel.
+    /// </summary>
+    public static bool TocaAnclar(Vector2 posPantalla)
+    {
+        var s = _instancia;
+        if (s == null || !s._botonVisible) return false;
+
+        var el = s._anclar;
+        if (el?.panel == null) return false;
+
+        VisualElement raiz = el.panel.visualTree;
+        float ancho = raiz.resolvedStyle.width, alto = raiz.resolvedStyle.height;
+        if (ancho < 1f || alto < 1f) return false;
+
+        Rect r = el.worldBound;              // coordenadas del panel, con Y hacia ABAJO
+        if (r.width < 1f || r.height < 1f) return false;
+
+        float ex = Screen.width / ancho, ey = Screen.height / alto;
+        const float margen = 40f;            // píxeles de pantalla
+
+        // Al pasar a coordenadas de pantalla la Y se invierte, así que el borde
+        // inferior del botón en el panel es el superior en pantalla
+        float x0 = r.xMin * ex - margen;
+        float x1 = r.xMax * ex + margen;
+        float y0 = Screen.height - r.yMax * ey - margen;
+        float y1 = Screen.height - r.yMin * ey + margen;
+
+        return posPantalla.x >= x0 && posPantalla.x <= x1
+            && posPantalla.y >= y0 && posPantalla.y <= y1;
+    }
+
+    static SetupUI Instancia()
+    {
+        if (_instancia != null) return _instancia;
+        var go = new GameObject("SetupUI");
+        DontDestroyOnLoad(go);
+        _instancia = go.AddComponent<SetupUI>();
+        _instancia.Construir();
+        return _instancia;
+    }
+
+    // ── Construcción ──────────────────────────────────────────────────────
+
+    void Construir()
+    {
+        // Sin clase propia: la capa no necesita reposicionarse, cada pieza se
+        // coloca sola sobre el `.capa-pantalla` que ya trae NuevaCapa
+        _capa = CapaUI.NuevaCapa("capa-setup");
+
+        _pildora = new VisualElement { pickingMode = PickingMode.Ignore };
+        _pildora.AddToClassList("setup__guia");
+        _texto = new Label("") { pickingMode = PickingMode.Ignore };
+        _texto.AddToClassList("setup__guia-texto");
+        _pildora.Add(_texto);
+        _capa.Add(_pildora);
+
+        // El único elemento de toda la capa que captura toques
+        _anclar = new Button(() => _alAnclar?.Invoke()) { text = "ANCHOR HERE" };
+        _anclar.AddToClassList("setup__anclar");
+        _capa.Add(_anclar);
+
+        _pildora.style.display = DisplayStyle.None;
+        _anclar.style.display  = DisplayStyle.None;
+        _capa.style.display    = DisplayStyle.None;
+    }
+
+    void Update()
+    {
+        if (!_botonVisible || _anclar == null) return;
+
+        // Late despacio. El botón viejo no se encontraba; este tiene que cantar
+        // sin llegar a molestar mientras se coloca la plataforma.
+        float p = 1f + 0.035f * Mathf.Sin(Time.unscaledTime * 3.2f);
+        _anclar.style.scale = new StyleScale(new Scale(new Vector2(p, p)));
+    }
+}

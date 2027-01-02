@@ -400,6 +400,7 @@ P1–P6 son los flujos de la auditoría de seguridad, confirmados leyendo el có
 | Asignar textura a `TestAdConfig.texturaImagen` | Inspector |
 | ~~Asignar las **3 imágenes de estrella por separado**~~ | ✅ Ya no aplica: desde `2f12ac2` las estrellas se dibujan con `Painter2D` en `ResultadoUI.cs` y no dependen del Inspector |
 | Asignar `textoPrecioVida1` y `textoPrecioVidaPack` (el pack muestra "50" pero cuesta 120) | Inspector de `TiendaManager` |
+| **Commitear `Assets/Scripts/UI/ResultadoUI.cs.meta`**, que falta en el repositorio. Tiene que salir del Mac, no de la nube: Unity ya le generó allí un GUID y crear otro distinto aquí rompería cualquier referencia que lo use | `git add` desde el Mac |
 
 ### Pendiente — Publicación (2 de 7)
 
@@ -546,6 +547,30 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 
 ## Sesiones
 
+### 2027-01-02 — Arreglo 2: el botón Anchor y la guía del setup
+
+Segundo de la cola. Se eligió antes que la pantalla de pausa porque **de la pausa se sale, pero el botón Anchor es la puerta para empezar a jugar**: si no se encuentra, no se juega.
+
+**Por qué fallaba V19.** No fallaba el código: el botón es un `GameObject` de uGUI asignado en el Inspector (`SetupFase.botonAnclar`) y el código solo lo encendía y lo apagaba. Pequeño, rojo y en una esquina, en el único momento de la partida en que el jugador todavía no sabe qué hacer. Estaba anotado como V8 desde septiembre y nunca se tocó.
+
+**Por qué fallaba V20, que resultó ser un fallo de verdad.** `GuiaTresPasos()` solo se lanzaba `if (LevelManager.NivelSeleccionado == 0)`, es decir **solo en el nivel 1**. En todos los demás, el último mensaje que se escribía era "Surface found! Hold steady..." y ahí se quedaba hasta anclar — pidiéndole al jugador que esperase quieto justo cuando lo que tocaba era mover el teléfono y pulsar. El video es del nivel 9, así que salía.
+
+**Qué se hizo.**
+
+| Archivo | Qué |
+|---|---|
+| `Assets/Scripts/UI/SetupUI.cs` | Nuevo. Botón de anclar ancho, dorado (el color de acción principal), abajo y en el centro, con un latido suave; y el mensaje guía en una píldora de vidrio, que se lee sobre pared blanca y sobre alfombra oscura |
+| `Assets/Scripts/SetupFase.cs` | `GuiaTresPasos()` → `GuiaColocacion()`, **que corre en todos los niveles**. Los dos pasos que enseñan los gestos siguen saliendo solo la primera vez |
+| `Assets/Resources/UI/Tema.uss` | Bloque `FASE DE COLOCACIÓN` |
+
+**La trampa que casi se cuela, y que hay que recordar para las demás pantallas.** `SetupFase` mueve la plataforma con el toque, y se protegía de los botones preguntándole al `EventSystem` de uGUI. **El `EventSystem` no ve la capa de UI Toolkit.** Al mover el botón allí, el mismo dedo que pulsa ANCHOR habría arrastrado la plataforma a los pies del jugador. Por eso `SetupUI.TocaAnclar()` existe: traduce el rectángulo del botón a coordenadas de pantalla con la misma cuenta que `CapaUI.PuntoPantalla`, y le suma 40 px de margen porque el dedo tapa el botón. **Cualquier botón que se migre a UI Toolkit en una pantalla donde el toque también juega necesita lo mismo.**
+
+Segundo detalle, del mismo estilo: `Ocultar()` apaga la píldora y el botón **por separado**, no solo la capa. Apagando solo la capa, el siguiente mensaje guía la volvería a encender y con ella reaparecería el botón antes de que existiera plataforma.
+
+**Verificación.** Sintaxis con `tree-sitter` (33 archivos, 9.445 líneas, 0 errores), las clases del C# cruzadas contra el USS, llaves del USS equilibradas, y la cuenta de `TocaAnclar` contrastada línea a línea contra `CapaUI.PuntoPantalla`, que ya estaba probada. **Sin compilar: aquí no hay Unity.**
+
+**Hallazgo suelto:** falta `Assets/Scripts/UI/ResultadoUI.cs.meta` en el repositorio. Tiene que salir del Mac, no de aquí: Unity ya le generó un GUID allí y crear otro distinto desde la nube rompería las referencias. Anotado en *Pendiente — Trabajo en el Editor*.
+
 ### 2027-01-01 — Arreglo 1 de la lista de fallos: la selección de nivel
 
 **Orden de trabajo acordado hoy:** se arregla de lo más grave a lo más leve, y no se pasa al siguiente hasta terminar el anterior. Primero lo que deja al jugador sin jugar o le hace irse; la apariencia, al final. El encargado de que ese orden se respete es Claude, no el usuario.
@@ -605,8 +630,8 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 | V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
 | V18 | ❌ **Mal visto, no es un fallo.** Se anotó que la notificación "First clear · New record" se salía por el borde derecho. Recortado el fotograma a resolución nativa el 2027-01-01, **el aviso cabe entero** y le sobran unos 30 px hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente | — |
 | V23 | El **icono de las notificaciones es un cuadrado de color liso**, no la moneda ni la gema dibujadas. No es un fallo de dibujo: el USS le pone `background-color` y nunca se le mete una figura de `Iconos`. Es el único sitio de la interfaz nueva donde el recurso no se dibuja | `.notificacion__icono` |
-| V19 | **El botón Anchor sigue siendo pequeño, rojo y en una esquina** — es V8, nunca se arregló, y es la acción principal de toda la fase de setup | fase de setup |
-| V20 | **"Surface found! Hold steady…" se queda en pantalla** después de encontrar la superficie y colocar la plataforma | `SetupFase` |
+| V19 | ✅ **El botón Anchor era pequeño, rojo y en una esquina** — venía de V8, nunca arreglado, y es la acción principal de toda la fase de setup. **Rehecho el 2027-01-02** en UI Toolkit: ancho, dorado, abajo y en el centro, con latido | `SetupUI.cs` |
+| V20 | ✅ **"Surface found! Hold steady…" se quedaba en pantalla.** Causa encontrada el 2027-01-02: la guía de colocación solo corría en el nivel 1, así que en todos los demás ese era el último mensaje y se quedaba hasta anclar | `SetupFase.GuiaColocacion()` |
 | V21 | El panel NEXT anuncia un cubo (**"Lead Block"**) cuando ya se usaron los 13 de 13 y no queda ninguno | `ProximoCuboIndicador` |
 | V22 | La plataforma es un **plano gris opaco** que tapa el suelo real; con la escala ×3 del primer video cubre media habitación | material de la plataforma |
 
