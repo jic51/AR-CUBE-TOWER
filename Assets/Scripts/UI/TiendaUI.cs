@@ -36,6 +36,10 @@ public class TiendaUI : MonoBehaviour
         t._pestana = enVidas ? Pestana.Vidas : Pestana.Comodines;
         t._abierta = true;
         t._capa.style.display = DisplayStyle.Flex;
+        // Las capas se apilan en el orden en que se crearon. La tienda se abre
+        // DESDE la pausa y desde el resultado, así que si se creó antes que
+        // ellas quedaría por debajo y se vería a medias.
+        t._capa.BringToFront();
         t.Refrescar();
     }
 
@@ -96,6 +100,10 @@ public class TiendaUI : MonoBehaviour
         _fondo.Add(_tabs);
 
         var scroll = new ScrollView(ScrollViewMode.Vertical);
+        // Sin esto la lista se queda donde la suelta el dedo, incluso fuera de
+        // sus límites: en el teléfono se arrastraban las filas hacia abajo y
+        // ahí se quedaban, con la tienda medio vacía (V27)
+        scroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
         scroll.AddToClassList("tienda__scroll");
         _lista = scroll.contentContainer;
         _fondo.Add(scroll);

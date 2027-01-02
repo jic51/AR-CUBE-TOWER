@@ -150,8 +150,25 @@ public class SetupFase : MonoBehaviour
     /// </summary>
     void MostrarTextoGuia(string texto)
     {
+        _ultimoTextoGuia = texto;
         SetupUI.Guia(texto);
         if (textoGuiaAR != null) textoGuiaAR.gameObject.SetActive(false);
+    }
+
+    private string _ultimoTextoGuia = "";
+
+    /// <summary>
+    /// Vuelve a pintar la interfaz del setup tal y como estaba. La llama
+    /// GameManager al salir de la pausa: pausar oculta la capa entera, y sin
+    /// esto el jugador volvía a una pantalla sin mensaje y sin botón, con la
+    /// plataforma puesta y ninguna forma de anclarla.
+    /// </summary>
+    public void RestaurarUI()
+    {
+        if (estaAnclado) return;
+        MostrarTextoGuia(_ultimoTextoGuia);
+        if (plataformaActual != null)
+            SetupUI.MostrarAnclar(true, AnclarPlataforma);
     }
 
     // ── Update ────────────────────────────────────────────────────────────────
@@ -159,6 +176,11 @@ public class SetupFase : MonoBehaviour
     void Update()
     {
         if (estaAnclado) return;
+
+        // Update sigue corriendo con timeScale a 0, así que sin esto el
+        // teléfono movería la plataforma mientras el jugador está en la pausa
+        if (GameManager.Instance != null &&
+            GameManager.Instance.estadoActual != EstadoJuego.Setup) return;
 
         var touches = ETouch.activeTouches;
 
@@ -185,13 +207,13 @@ public class SetupFase : MonoBehaviour
             //
             // Hacen falta las dos comprobaciones: el EventSystem ve el uGUI que
             // queda en la escena, pero NO ve la capa de UI Toolkit donde vive
-            // ahora el botón de anclar, y de eso responde SetupUI.TocaAnclar.
+            // ahora el botón de anclar, y de eso responde SetupUI.TocaBoton.
             var pe = new UnityEngine.EventSystems.PointerEventData(
                 UnityEngine.EventSystems.EventSystem.current)
                 { position = touches[0].screenPosition };
             var hits2D = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
             UnityEngine.EventSystems.EventSystem.current?.RaycastAll(pe, hits2D);
-            if (hits2D.Count == 0 && !SetupUI.TocaAnclar(touches[0].screenPosition))
+            if (hits2D.Count == 0 && !SetupUI.TocaBoton(touches[0].screenPosition))
                 ArrastrarPlataforma(touches[0].screenPosition);
         }
 

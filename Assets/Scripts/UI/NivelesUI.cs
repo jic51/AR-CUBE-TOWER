@@ -36,6 +36,7 @@ public class NivelesUI : MonoBehaviour
         var n = Instancia();
         n._abierta = true;
         n._capa.style.display = DisplayStyle.Flex;
+        n._capa.BringToFront();   // las capas se apilan por orden de creación
         n.Refrescar(nivelMaxDesbloqueado);
     }
 
@@ -88,6 +89,9 @@ public class NivelesUI : MonoBehaviour
         _fondo.Add(cabecera);
 
         _scroll = new ScrollView(ScrollViewMode.Vertical);
+        // Vuelve a su sitio al soltar. Por defecto la lista se queda donde la
+        // deja el dedo, aunque sea fuera de sus límites (V27, visto en la tienda)
+        _scroll.touchScrollBehavior = ScrollView.TouchScrollBehavior.Elastic;
         _scroll.AddToClassList("niveles__scroll");
         _lista = _scroll.contentContainer;
         _fondo.Add(_scroll);

@@ -983,3 +983,99 @@
     background-color: rgb(118, 196, 78);
     border-color: rgba(255, 255, 255, 0.55);
 }
+
+/* =========================================================================
+   PAUSA
+   La pausa vieja era un panel azul opaco de borde a borde: en AR, pausar
+   hacía desaparecer la mesa del jugador. Aquí el velo es translúcido y la
+   cámara se sigue viendo, atenuada. Una sola acción principal —seguir— y
+   el resto en segundo plano, porque reiniciar y salir pierden la partida.
+   ========================================================================= */
+
+.capa-pausa { align-items: center; justify-content: center; }
+
+.pausa__velo {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: rgba(8, 10, 24, 0.62);
+}
+
+.pausa__tarjeta {
+    width: 78%;
+    padding: 40px 34px 34px 34px;
+    align-items: center;
+    background-color: var(--color-vidrio);
+    border-width: 1px;
+    border-color: var(--color-vidrio-borde);
+    border-radius: var(--radio-l);
+}
+
+.pausa__titulo {
+    font-size: var(--texto-l);
+    -unity-font-style: bold;
+    letter-spacing: 6px;
+    color: var(--color-texto);
+}
+
+.pausa__saldos {
+    flex-direction: row;
+    margin: 22px 0 30px 0;
+}
+
+.pausa__boton {
+    width: 100%;
+    height: 104px;
+    margin: 0 0 14px 0;
+    padding: 0;
+    font-size: var(--texto-s);
+    -unity-font-style: bold;
+    color: var(--color-texto);
+    background-color: var(--color-superficie);
+    border-width: 1px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-m);
+}
+
+.pausa__boton--primario {
+    height: 120px;
+    font-size: var(--texto-m);
+    letter-spacing: 3px;
+    color: var(--color-tinta);
+    background-color: var(--color-oro);
+    border-width: 0;
+}
+
+.pausa__fila { flex-direction: row; width: 100%; margin-top: 10px; }
+
+.pausa__boton--plano {
+    flex-grow: 1;
+    width: auto;
+    height: 86px;
+    margin: 0 5px;
+    font-size: 20px;
+    -unity-font-style: normal;
+    color: var(--color-texto-suave);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Botón de pausa durante el setup: mismo sitio y mismo aspecto que el del
+   HUD, porque es el mismo gesto. Antes no existía y, si el teléfono no
+   encontraba superficie, no había forma de salir sin matar la app. */
+.setup__pausa {
+    position: absolute;
+    top: 60px;
+    left: 40px;
+    width: 76px;
+    height: 76px;
+    margin: 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-vidrio);
+    border-width: 1px;
+    border-color: var(--color-vidrio-borde);
+    border-radius: var(--radio-m);
+}
+
+/* El icono de las dos barras se reutiliza tal cual de `.hud__pausa-icono`:
+   es el mismo gesto, tiene que verse igual. */

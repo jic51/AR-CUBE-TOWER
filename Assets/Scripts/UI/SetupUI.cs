@@ -19,7 +19,7 @@ using UnityEngine.UIElements;
 /// Cuidado con los toques: en AR la capa NO puede capturarlos (lo dice
 /// <see cref="CapaUI"/>), solo el botón. Y como SetupFase mueve la plataforma
 /// con el toque, necesita saber si el dedo cayó sobre el botón: para eso está
-/// <see cref="TocaAnclar"/>, porque el EventSystem de uGUI no ve esta capa.
+/// <see cref="TocaBoton"/>, porque el EventSystem de uGUI no ve esta capa.
 /// </summary>
 public class SetupUI : MonoBehaviour
 {
@@ -27,7 +27,7 @@ public class SetupUI : MonoBehaviour
 
     private VisualElement _capa, _pildora;
     private Label         _texto;
-    private Button        _anclar;
+    private Button        _anclar, _pausa;
     private Action        _alAnclar;
     private bool          _botonVisible;
 
@@ -79,19 +79,30 @@ public class SetupUI : MonoBehaviour
     }
 
     /// <summary>
-    /// ¿Ese punto de pantalla cae sobre el botón de anclar? SetupFase lo
-    /// pregunta antes de arrastrar la plataforma: sin esto, el mismo toque que
-    /// pulsa ANCHOR mueve la plataforma a los pies del jugador.
-    ///
-    /// Se le suma un margen porque el dedo tapa el botón y nadie acierta al píxel.
+    /// ¿Ese punto de pantalla cae sobre alguno de los botones del setup?
+    /// SetupFase lo pregunta antes de arrastrar la plataforma: sin esto, el
+    /// mismo toque que pulsa ANCHOR o PAUSA la mueve a los pies del jugador.
+    /// El EventSystem de uGUI no ve esta capa, de ahí que haya que calcularlo.
     /// </summary>
-    public static bool TocaAnclar(Vector2 posPantalla)
+    public static bool TocaBoton(Vector2 posPantalla)
     {
         var s = _instancia;
-        if (s == null || !s._botonVisible) return false;
+        if (s == null || s._capa == null) return false;
+        if (s._capa.resolvedStyle.display == DisplayStyle.None) return false;
 
-        var el = s._anclar;
+        return (s._botonVisible && Dentro(s._anclar, posPantalla))
+            || Dentro(s._pausa, posPantalla);
+    }
+
+    /// <summary>
+    /// Rectángulo del elemento, pasado a coordenadas de PANTALLA. Es la misma
+    /// cuenta de <see cref="CapaUI.PuntoPantalla"/>, con un margen de regalo
+    /// porque el dedo tapa el botón y nadie acierta al píxel.
+    /// </summary>
+    static bool Dentro(VisualElement el, Vector2 posPantalla)
+    {
         if (el?.panel == null) return false;
+        if (el.resolvedStyle.display == DisplayStyle.None) return false;
 
         VisualElement raiz = el.panel.visualTree;
         float ancho = raiz.resolvedStyle.width, alto = raiz.resolvedStyle.height;
@@ -104,7 +115,7 @@ public class SetupUI : MonoBehaviour
         const float margen = 40f;            // píxeles de pantalla
 
         // Al pasar a coordenadas de pantalla la Y se invierte, así que el borde
-        // inferior del botón en el panel es el superior en pantalla
+        // inferior del elemento en el panel es el superior en pantalla
         float x0 = r.xMin * ex - margen;
         float x1 = r.xMax * ex + margen;
         float y0 = Screen.height - r.yMax * ey - margen;
@@ -139,10 +150,20 @@ public class SetupUI : MonoBehaviour
         _pildora.Add(_texto);
         _capa.Add(_pildora);
 
-        // El único elemento de toda la capa que captura toques
+        // Los dos únicos elementos de la capa que capturan toques
         _anclar = new Button(() => _alAnclar?.Invoke()) { text = "ANCHOR HERE" };
         _anclar.AddToClassList("setup__anclar");
         _capa.Add(_anclar);
+
+        // Sin esto, si el teléfono no encontraba superficie el jugador quedaba
+        // atrapado en el setup y solo podía matar la app
+        _pausa = new Button(() => GameManager.Instance?.BotonPausar());
+        _pausa.AddToClassList("setup__pausa");
+        _pausa.tooltip = "Pause";
+        var ico = new VisualElement { pickingMode = PickingMode.Ignore };
+        ico.AddToClassList("hud__pausa-icono");   // el mismo icono que en partida
+        _pausa.Add(ico);
+        _capa.Add(_pausa);
 
         _pildora.style.display = DisplayStyle.None;
         _anclar.style.display  = DisplayStyle.None;

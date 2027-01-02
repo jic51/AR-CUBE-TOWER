@@ -329,6 +329,13 @@ public class GameManager : MonoBehaviour
         // aquí; cualquier otro cambio de estado la cierra
         if (nuevoEstado != EstadoJuego.GameOver) ResultadoUI.Ocultar();
 
+        if (nuevoEstado != EstadoJuego.Pausa) PausaUI.Cerrar();
+
+        // La capa del setup se apaga en cualquier otro estado, la pausa
+        // incluida: su botón dorado no puede quedarse flotando sobre la
+        // tarjeta de pausa. Al volver, RestaurarUI() la vuelve a pintar.
+        if (nuevoEstado != EstadoJuego.Setup) SetupUI.Ocultar();
+
         if (panelMenuPrincipal) panelMenuPrincipal.SetActive(false);
         if (panelJuegoHUD)      panelJuegoHUD.SetActive(false);
         if (panelPausa)         panelPausa.SetActive(false);
@@ -356,13 +363,24 @@ public class GameManager : MonoBehaviour
                 break;
 
             case EstadoJuego.Setup:
-                if (sesionAR) { sesionAR.Reset(); sesionAR.enabled = true; }
-                if (miSetup)
+                Time.timeScale = 1;
+                if (_reanudandoSetup)
                 {
-                    miSetup.enabled = true;
-                    miSetup.IniciarSetup();
+                    // Volver de la pausa NO reinicia el escaneo: la plataforma
+                    // que el jugador ya había colocado sigue donde estaba, y
+                    // reiniciar la sesión AR le borraría los planos detectados
+                    if (miSetup) miSetup.RestaurarUI();
                 }
-                miTutorial?.IntentarIniciar();
+                else
+                {
+                    if (sesionAR) { sesionAR.Reset(); sesionAR.enabled = true; }
+                    if (miSetup)
+                    {
+                        miSetup.enabled = true;
+                        miSetup.IniciarSetup();
+                    }
+                    miTutorial?.IntentarIniciar();
+                }
                 // Header oculto durante el setup AR (no distraer al jugador)
                 PlayerHeaderUI.Mostrar(false);
                 break;
@@ -376,10 +394,12 @@ public class GameManager : MonoBehaviour
                 break;
 
             case EstadoJuego.Pausa:
-                panelPausa.SetActive(true);
+                // El panel azul viejo y el header de uGUI quedan apagados: la
+                // pausa la pinta PausaUI sobre vidrio, con los recursos dentro
+                // de su propia tarjeta
                 Time.timeScale = 0;
-                // Header visible en pausa: el jugador puede ver sus recursos
-                PlayerHeaderUI.Mostrar(true);
+                PausaUI.Abrir();
+                PlayerHeaderUI.Mostrar(false);
                 break;
 
             case EstadoJuego.GameOver:
@@ -1302,8 +1322,32 @@ public class GameManager : MonoBehaviour
         TiendaUI.Abrir(enVidas: true);
         return false;
     }
-    public void BotonPausar()       => CambiarEstado(EstadoJuego.Pausa);
-    public void BotonReanudar()     => CambiarEstado(EstadoJuego.Jugando);
+    // Desde qué estado se pausó. Hace falta porque desde el 2027-01-02 también
+    // se puede pausar durante el setup: antes, si el teléfono no encontraba
+    // superficie, no había botón de pausa y la única salida era matar la app.
+    private EstadoJuego _estadoAntesDePausa = EstadoJuego.Jugando;
+    private bool        _reanudandoSetup;
+
+    public void BotonPausar()
+    {
+        if (estadoActual != EstadoJuego.Jugando && estadoActual != EstadoJuego.Setup) return;
+        _estadoAntesDePausa = estadoActual;
+        CambiarEstado(EstadoJuego.Pausa);
+    }
+
+    public void BotonReanudar()
+    {
+        if (_estadoAntesDePausa == EstadoJuego.Setup)
+        {
+            // Sin la bandera, CambiarEstado(Setup) llamaría a IniciarSetup() y
+            // el jugador perdería la plataforma que ya había colocado
+            _reanudandoSetup = true;
+            CambiarEstado(EstadoJuego.Setup);
+            _reanudandoSetup = false;
+            return;
+        }
+        CambiarEstado(EstadoJuego.Jugando);
+    }
 
     public void BotonReintentar()
     {

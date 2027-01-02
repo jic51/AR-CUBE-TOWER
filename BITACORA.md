@@ -569,6 +569,32 @@ Todo eso queda escrito en `CLAUDE.md`, en *El repositorio en el Mac del usuario*
 
 **Regla nueva que salió de aquí:** mientras el usuario esté subiendo desde el Mac, **desde la nube no se sube nada**. Un commit de aquí en mitad de su `push` se lo rechaza, y ya pasó dos veces seguidas esta noche.
 
+### 2027-01-02 — Arreglo 3: la pausa, y la trampa del setup
+
+**Lo que parecía un arreglo de apariencia traía dentro uno de verdad.** Al contar lo de la pausa, el usuario añadió que **solo se podía pausar o salir después de encontrar plano y anclar**. Es decir: si el teléfono no encontraba superficie —mala luz, suelo liso, una alfombra— el jugador quedaba atrapado en el setup y la única salida era matar la app. Eso no es apariencia, es la clase de fallo que hace que alguien desinstale.
+
+**Qué se hizo.**
+
+| Archivo | Qué |
+|---|---|
+| `Assets/Scripts/UI/PausaUI.cs` | Nuevo. Velo translúcido en vez de pared azul: en AR la mesa del jugador sigue viéndose. Una sola acción principal (RESUME), la tienda debajo, y reiniciar y salir abajo, separados y sin color de alarma — perdían la partida y el rojo invitaba a pulsarlos. Los recursos van en la propia tarjeta |
+| `Assets/Scripts/UI/SetupUI.cs` | Botón de pausa durante el setup, en el mismo sitio y con el mismo icono que el de partida |
+| `Assets/Scripts/GameManager.cs` | `_estadoAntesDePausa` y `_reanudandoSetup`: volver de la pausa al setup **no** reinicia el escaneo ni la sesión AR |
+| `Assets/Scripts/SetupFase.cs` | `RestaurarUI()`, y `Update()` se calla si no estamos en Setup |
+| `Assets/Scripts/UI/TiendaUI.cs`, `NivelesUI.cs` | `touchScrollBehavior = Elastic` |
+
+**Tres trampas de esta tanda, las tres del mismo tipo: cosas que UI Toolkit no hace como uno espera.**
+
+1. **`Update()` corre con `timeScale = 0`.** Sin un corte explícito, el teléfono seguía moviendo la plataforma mientras el jugador miraba la pantalla de pausa.
+2. **Las capas se apilan por orden de creación.** La tienda se abre *desde* la pausa y *desde* el resultado; si se había creado antes que ellas, quedaba por debajo y se veía a medias. Resuelto con `BringToFront()` al abrir cada pantalla modal.
+3. **El `ScrollView` viene en `Unrestricted`**, que es justo el V27 que reportó el usuario: la lista se queda donde la suelta el dedo. No era un fallo de la tienda, era el valor por defecto.
+
+**Sobre V25, la barra de arriba.** Estaba a medias a propósito: esa barra (`PlayerHeaderUI`, de uGUI) **solo salía en la pausa**, así que al rehacer la pausa desaparece sola. Lo que queda de V25 es el menú principal, que sigue siendo el original y es el arreglo 4.
+
+**Verificación.** `tree-sitter`: 34 archivos, 9.686 líneas, 0 errores. Clases cruzadas contra el USS, llaves equilibradas. **Sin compilar.**
+
+**Hallazgo menor anotado de paso:** `hud__proximo-textos` se usa en `HudUI` y no existe en el tema. No rompe nada —una clase sin estilo simplemente no pinta— pero conviene mirarlo cuando se toque el panel NEXT.
+
 ### 2027-01-02 — Arreglo 2: el botón Anchor y la guía del setup
 
 Segundo de la cola. Se eligió antes que la pantalla de pausa porque **de la pausa se sale, pero el botón Anchor es la puerta para empezar a jugar**: si no se encuentra, no se juega.
@@ -651,8 +677,10 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 | V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
 | V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
 | V18 | ❌ **Mal visto, no es un fallo.** Se anotó que la notificación "First clear · New record" se salía por el borde derecho. Recortado el fotograma a resolución nativa el 2027-01-01, **el aviso cabe entero** y le sobran unos 30 px hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente | — |
+| V27 | ✅ **Las filas de la tienda se arrastraban fuera de su sitio y se quedaban ahí.** El `ScrollView` de UI Toolkit viene en `Unrestricted`: la lista se queda donde la suelta el dedo, aunque sea fuera de sus límites. **Corregido el 2027-01-02** con `touchScrollBehavior = Elastic`, en la tienda y en la lista de niveles | `TiendaUI`, `NivelesUI` |
+| V28 | ✅ **No se podía pausar ni salir hasta anclar la plataforma.** Si el teléfono no encontraba superficie, el jugador quedaba atrapado en el setup y la única salida era matar la app. **Corregido el 2027-01-02**: botón de pausa también durante el setup, y volver de la pausa no reinicia el escaneo | `SetupUI`, `GameManager` |
 | V24 | ✅ El **botón ANCHOR quedó con forma de óvalo**: 140 px de alto y casi todo el ancho con el radio de píldora. Además dorado, que en este tema significa "esto cuesta dinero", cuando la acción es confirmar y empezar. **Corregido el 2027-01-02**: rectángulo de esquinas suaves y verde | `.setup__anclar` |
-| V25 | **La barra superior y el menú principal desentonan** con el resto de la interfaz: siguen siendo los originales de uGUI, con otros colores, otra tipografía y otros botones | `PlayerHeaderUI`, menú |
+| V25 | 🔸 **Mitad hecha.** La barra superior y el menú principal desentonaban con el resto de la interfaz: siguen siendo los originales de uGUI, con otros colores, otra tipografía y otros botones | `PlayerHeaderUI`, menú |
 | V26 | **La victoria no se celebra.** La tarjeta de resultado sale sobre la cámara en vivo, sin apagar ni cámara ni detección de planos, y las monedas y estrellas aparecen ya puestas en vez de viajar a su sitio | `ResultadoUI`, `AnimadorMonedas` |
 | V23 | El **icono de las notificaciones es un cuadrado de color liso**, no la moneda ni la gema dibujadas. No es un fallo de dibujo: el USS le pone `background-color` y nunca se le mete una figura de `Iconos`. Es el único sitio de la interfaz nueva donde el recurso no se dibuja | `.notificacion__icono` |
 | V19 | ✅✅ **Confirmado en el teléfono el 2027-01-01**, aunque con queja de forma — ver V24. El botón Anchor era pequeño, rojo y en una esquina — venía de V8, nunca arreglado, y es la acción principal de toda la fase de setup. **Rehecho el 2027-01-02** en UI Toolkit: ancho, dorado, abajo y en el centro, con latido | `SetupUI.cs` |
