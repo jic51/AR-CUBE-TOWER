@@ -569,6 +569,32 @@ Todo eso queda escrito en `CLAUDE.md`, en *El repositorio en el Mac del usuario*
 
 **Regla nueva que salió de aquí:** mientras el usuario esté subiendo desde el Mac, **desde la nube no se sube nada**. Un commit de aquí en mitad de su `push` se lo rechaza, y ya pasó dos veces seguidas esta noche.
 
+### 2027-01-02 — Arreglo 4: la victoria, por fin celebrada
+
+**Lo que pidió el usuario, literal:** *"cada vez que el usuario gana una partida hay que hacerle que lo vea, debemos mostrar la pagida de you won sin el fondo que muestra el juego de la camara, y en ese momento desactivar la camara y la busqueda de planos para darle un descanso al telefono, con las monedas que se gano moviendose hacia el monton de arriba y tambien las estrellas viajando y metiendose en su lugar y parpadeando como en candy cruch. y que el usuario decida si quiere seguir o parar o ir al menu"*.
+
+**El problema de fondo no era la animación, era que ganar y perder se sentían igual.** La tarjeta aparecía entera de golpe, con las estrellas ya puestas y el premio ya escrito. No había nada que mirar.
+
+| Qué | Cómo |
+|---|---|
+| Fondo sin cámara | `.resultado__fondo` pasa de `rgba(…, 0.94)` a opaco. Ese 6% solo dejaba ver el último fotograma congelado de la cámara, que parecía un fallo de pintado |
+| Descanso del teléfono | `GameManager.ApagarAR()`: apaga `ARSession` y `ARPlaneManager`, y esconde los planos detectados |
+| Estrellas estilo Candy Crush | Caen una a una desde 2.6× con rebote, y al aterrizar se enciende un destello de doce rayos dibujado con `Painter2D` |
+| Monedas al montón de arriba | Barra de saldos propia arriba a la derecha. Los iconos salen del chip del premio, hacen un arco y aterrizan en el contador, que **sube con cada uno** en vez de saltar al total |
+| Que el jugador decida | Los botones no aparecen hasta que termina la celebración. **Tocar la pantalla la salta entera** — en móvil nadie aguanta la misma animación veinte veces |
+
+**Tres trampas, dos de ellas bugs propios detectados antes de subir.**
+
+1. **`MostrarGameOver` no pasa por `CambiarEstado`.** Puse el apagado de AR en el `case EstadoJuego.GameOver` del switch y no se habría ejecutado nunca. El método asigna `estadoActual` a mano; ya lo avisaba un comentario de antes.
+2. **El anuncio que viene después es un AR Break y necesita la cámara.** Apagar AR al entrar en `MostrarGameOver` lo habría roto. Ahora se apaga justo cuando la tarjeta va a taparla: sin anuncio, al mostrarla; con anuncio, al cerrarlo.
+3. **Saltar la animación contaba dos veces** lo que ya había aterrizado. Resuelto con una meta fija (`_metaMonedas`) a la que el contador se limita, en vez de ir sumando a ciegas.
+
+**Por qué las estrellas son tres piezas superpuestas** (hueco, relleno y destello) y no una: si el relleno y el contorno fueran el mismo elemento, la animación de escala agrandaría también el hueco y no se leería el gesto de *llenarse*.
+
+**Lo que NO se tocó:** `AnimadorMonedas` sigue intacto y en uso para el bonus diario y el anuncio de rescate, que no pasan por esta pantalla.
+
+**Verificación.** `tree-sitter`: 34 archivos, 10.133 líneas, 0 errores. Clases cruzadas contra el USS (ninguna sin estilo), llaves equilibradas, y cada API comprobada contra su archivo — ahí salió que `EconomiaManager.Monedas` es **de instancia, no estática**, que es justo el tipo de error que el parser no ve. **Sin compilar.**
+
 ### 2027-01-02 — Arreglo 3: la pausa, y la trampa del setup
 
 **Lo que parecía un arreglo de apariencia traía dentro uno de verdad.** Al contar lo de la pausa, el usuario añadió que **solo se podía pausar o salir después de encontrar plano y anclar**. Es decir: si el teléfono no encontraba superficie —mala luz, suelo liso, una alfombra— el jugador quedaba atrapado en el setup y la única salida era matar la app. Eso no es apariencia, es la clase de fallo que hace que alguien desinstale.
@@ -677,11 +703,13 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 | V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
 | V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
 | V18 | ❌ **Mal visto, no es un fallo.** Se anotó que la notificación "First clear · New record" se salía por el borde derecho. Recortado el fotograma a resolución nativa el 2027-01-01, **el aviso cabe entero** y le sobran unos 30 px hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente | — |
+| V29 | ✅ **Las monedas de la victoria volaban a una esquina vacía.** `AnimadorMonedas` (uGUI) apunta al contador del header, que en la pantalla de resultado está oculto. Se desvió al chip del premio, pero ese es el punto de SALIDA, así que salían y entraban en el mismo sitio. **Corregido el 2027-01-02**: la anima `ResultadoUI` dentro de su propio panel | `ResultadoUI`, `GameManager` |
+| V30 | ✅ **El premio del anuncio se animaba por separado y tarde.** Llegaba después de abrir la tarjeta, así que el contador se quedaba quieto y volvía a moverse solo. **Corregido el 2027-01-02**: se suma al premio del nivel y vuela con él, en una sola celebración | `GameManager.CerrarAdYMostrarGameOver()` |
 | V27 | ✅ **Las filas de la tienda se arrastraban fuera de su sitio y se quedaban ahí.** El `ScrollView` de UI Toolkit viene en `Unrestricted`: la lista se queda donde la suelta el dedo, aunque sea fuera de sus límites. **Corregido el 2027-01-02** con `touchScrollBehavior = Elastic`, en la tienda y en la lista de niveles | `TiendaUI`, `NivelesUI` |
 | V28 | ✅ **No se podía pausar ni salir hasta anclar la plataforma.** Si el teléfono no encontraba superficie, el jugador quedaba atrapado en el setup y la única salida era matar la app. **Corregido el 2027-01-02**: botón de pausa también durante el setup, y volver de la pausa no reinicia el escaneo | `SetupUI`, `GameManager` |
 | V24 | ✅ El **botón ANCHOR quedó con forma de óvalo**: 140 px de alto y casi todo el ancho con el radio de píldora. Además dorado, que en este tema significa "esto cuesta dinero", cuando la acción es confirmar y empezar. **Corregido el 2027-01-02**: rectángulo de esquinas suaves y verde | `.setup__anclar` |
 | V25 | 🔸 **Mitad hecha.** La barra superior y el menú principal desentonaban con el resto de la interfaz: siguen siendo los originales de uGUI, con otros colores, otra tipografía y otros botones | `PlayerHeaderUI`, menú |
-| V26 | **La victoria no se celebra.** La tarjeta de resultado sale sobre la cámara en vivo, sin apagar ni cámara ni detección de planos, y las monedas y estrellas aparecen ya puestas en vez de viajar a su sitio | `ResultadoUI`, `AnimadorMonedas` |
+| V26 | ✅ **La victoria no se celebraba.** La tarjeta de resultado salía sobre la cámara en vivo, sin apagar ni cámara ni detección de planos, y las monedas y estrellas aparecían ya puestas en vez de viajar a su sitio. **Corregido el 2027-01-02**: fondo opaco, AR apagado, estrellas que caen una a una con destello, y monedas que vuelan a una barra de saldos propia con el contador subiendo | `ResultadoUI`, `GameManager` |
 | V23 | El **icono de las notificaciones es un cuadrado de color liso**, no la moneda ni la gema dibujadas. No es un fallo de dibujo: el USS le pone `background-color` y nunca se le mete una figura de `Iconos`. Es el único sitio de la interfaz nueva donde el recurso no se dibuja | `.notificacion__icono` |
 | V19 | ✅✅ **Confirmado en el teléfono el 2027-01-01**, aunque con queja de forma — ver V24. El botón Anchor era pequeño, rojo y en una esquina — venía de V8, nunca arreglado, y es la acción principal de toda la fase de setup. **Rehecho el 2027-01-02** en UI Toolkit: ancho, dorado, abajo y en el centro, con latido | `SetupUI.cs` |
 | V20 | ✅✅ **Confirmado en el teléfono el 2027-01-01.** "Surface found! Hold steady…" se quedaba en pantalla. Causa encontrada el 2027-01-02: la guía de colocación solo corría en el nivel 1, así que en todos los demás ese era el último mensaje y se quedaba hasta anclar | `SetupFase.GuiaColocacion()` |

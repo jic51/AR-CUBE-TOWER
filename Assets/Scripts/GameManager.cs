@@ -413,6 +413,32 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Apaga la cámara AR y la detección de planos. Se llama al terminar el
+    /// nivel, cuando la pantalla de resultado tapa la vista entera: seguir
+    /// procesando fotogramas de cámara y buscando superficies para pintar algo
+    /// que queda debajo de un fondo opaco solo calienta el teléfono y gasta
+    /// batería, y el jugador puede quedarse ahí un rato decidiendo.
+    ///
+    /// No hace falta volver a encenderlo a mano: los cuatro botones de la
+    /// pantalla (siguiente, reintentar, menú, salir) recargan la escena, y el
+    /// Setup de la partida nueva hace Reset() y enabled = true sobre una sesión
+    /// recién creada.
+    /// </summary>
+    void ApagarAR()
+    {
+        if (miSetup != null)
+        {
+            var planos = miSetup.GetComponent<UnityEngine.XR.ARFoundation.ARPlaneManager>();
+            if (planos)
+            {
+                foreach (var plano in planos.trackables) plano.gameObject.SetActive(false);
+                planos.enabled = false;
+            }
+        }
+        if (sesionAR) sesionAR.enabled = false;
+    }
+
     // ── Inicio de partida ─────────────────────────────────────────────────────
 
     public void IniciarPartida(Transform plataforma)
@@ -1168,9 +1194,11 @@ public class GameManager : MonoBehaviour
             monedasGanadas = EconomiaManager.MONEDAS_POR_GANAR;
             if (nuevoRecord) monedasGanadas += EconomiaManager.MONEDAS_BONUS_RECORD;
 
-            // Animar ANTES de sumar: la animación retiene las monedas y el
-            // contador sube con cada una que llega, en vez de saltar al total
-            AnimadorMonedas.AnimarDesdeCentro(monedasGanadas);
+            // La animación la hace ResultadoUI, no AnimadorMonedas: el de uGUI
+            // vuela hacia el header del juego, que en esta pantalla está
+            // oculto, así que las monedas cruzaban hasta una esquina vacía.
+            // ResultadoUI tiene su propia barra de saldos y anima dentro de su
+            // panel, con el contador subiendo moneda a moneda.
             EconomiaManager.Instance?.GanarMonedas(monedasGanadas);
             NotificacionesUI.Monedas(monedasGanadas, "Level cleared");
         }
@@ -1179,7 +1207,8 @@ public class GameManager : MonoBehaviour
         // animación y el mensaje con el motivo llegan después de las monedas
         if (gemasGanadas > 0)
         {
-            AnimadorMonedas.AnimarGemasDesdeCentro(gemasGanadas, RetrasoGemas);
+            // Igual que las monedas: las vuela ResultadoUI, que sabe dónde está
+            // su contador
             EconomiaManager.Instance?.GanarGemas(gemasGanadas);
             StartCoroutine(MensajeGemasTras(RetrasoGemas, gemasGanadas, string.Join(" · ", motivosGemas)));
         }
@@ -1225,7 +1254,14 @@ public class GameManager : MonoBehaviour
                 haySiguienteNivel = haySiguiente,
             };
 
-        if (!mostrarAd) ResultadoUI.Mostrar(_resultadoPendiente);
+        if (!mostrarAd)
+        {
+            // La cámara se apaga justo cuando la tarjeta va a taparla, no
+            // antes: el break que puede venir a continuación es un anuncio AR
+            // y necesita la sesión viva. Con el anuncio, se apaga al cerrarlo.
+            ApagarAR();
+            ResultadoUI.Mostrar(_resultadoPendiente);
+        }
 
         // ── Anuncio diferido ──────────────────────────────────────────────────
         // La partida ya está contabilizada, guardada y con el panel preparado.
@@ -1257,13 +1293,12 @@ public class GameManager : MonoBehaviour
             _adResuelto = true;
 
             int monedas = EconomiaManager.Instance?.CalcularRecompensaAd(resultado.monedasRecomendadas) ?? 0;
-            CerrarAdYMostrarGameOver();   // primero el header visible, luego la animación
+            if (monedas > 0) EconomiaManager.Instance?.GanarMonedas(monedas);
 
-            if (monedas > 0)
-            {
-                AnimadorMonedas.AnimarDesdeCentro(monedas);
-                EconomiaManager.Instance?.GanarMonedas(monedas);
-            }
+            // Las del anuncio se suman al premio del nivel y vuelan con él:
+            // antes se animaban por separado y DESPUÉS de abrir la pantalla, así
+            // que el contador ya se había quedado quieto y volvía a moverse solo
+            CerrarAdYMostrarGameOver(monedas);
         });
     }
 
@@ -1283,10 +1318,18 @@ public class GameManager : MonoBehaviour
         CerrarAdYMostrarGameOver();
     }
 
-    void CerrarAdYMostrarGameOver()
+    void CerrarAdYMostrarGameOver(int monedasAd = 0)
     {
         Time.timeScale = 1;
-        ResultadoUI.Mostrar(_resultadoPendiente);
+
+        // Ahora sí: el anuncio AR ya terminó con la cámara
+        ApagarAR();
+
+        // El premio del anuncio entra en el mismo recuento que el del nivel,
+        // para que la celebración sea una sola
+        var datos = _resultadoPendiente;
+        datos.monedas += monedasAd;
+        ResultadoUI.Mostrar(datos);
     }
 
     // Resultado calculado antes del anuncio y pintado al terminarlo: el

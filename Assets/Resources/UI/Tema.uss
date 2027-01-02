@@ -638,12 +638,45 @@
 
 .capa-resultado { }
 
+/* Opaco del todo, no 0.94: con la cámara apagada no hay nada detrás que
+   merezca verse, y el 6% que dejaba pasar solo enseñaba el último fotograma
+   congelado de la cámara, que parecía un fallo de pintado */
 .resultado__fondo {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(14, 17, 36, 0.94);
+    background-color: rgb(14, 17, 36);
+}
+
+/* Barra de saldos de la victoria. Es el "montón de arriba" al que vuelan las
+   monedas: el header del juego está oculto aquí, así que sin esto no había
+   adónde volar ni número que subiera */
+.resultado__saldos {
+    position: absolute;
+    top: 70px; right: 30px;
+    flex-direction: row;
+}
+
+/* La estrella rellena, superpuesta al hueco. Es lo que cae y se queda */
+.resultado__relleno {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+}
+
+/* Destello detrás de cada estrella al aterrizar */
+.resultado__fogonazo {
+    position: absolute;
+    left: -40px; right: -40px; top: -40px; bottom: -40px;
+    opacity: 0;
+}
+
+/* Icono que viaja hasta el contador. Absoluto sobre la capa entera, porque
+   cruza de la tarjeta a la barra de arriba */
+.resultado__volador {
+    position: absolute;
+    width: 56px;
+    height: 56px;
 }
 
 .resultado {
