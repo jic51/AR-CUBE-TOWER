@@ -648,7 +648,11 @@ Y el código de `CalcularGemas()` **no puede producir eso**: con `nivel = 8`, `p
 
 Conclusión: **el APK del teléfono es anterior al 11 de octubre**, se compilara cuando se compilara; lo más probable es que el Mac tuviera el repositorio atrasado al construirlo. **No hay nada que arreglar en el código.** Lo que toca es recompilar desde `main` al día y volver a jugar un nivel 7 o superior para confirmarlo.
 
-**Lección de método:** la fecha que recuerda una persona no gana a lo que se ve en el fotograma. Cuando las dos cosas no cuadran, se vuelve al video.
+**Confirmado por git el 2027-01-01, sin margen de duda.** Al hacer por fin el `git pull` en el Mac, la salida fue `Updating 2f12ac2..5518f00`: **el repositorio local estaba en `2f12ac2`, el commit del 30 de septiembre.** El pull se trajo entre otras cosas `EconomiaManager.cs` y `GameManager.cs`, es decir, el corte de gemas **no estaba en esa máquina**. El APK se compiló desde ahí, y por eso pagó "First clear" en el nivel 9.
+
+Dicho de otro modo: el Mac llevaba **tres meses de retraso** sobre `main`. Todo lo que se vio en los dos videos corresponde al estado del proyecto del 30 de septiembre, no al de hoy. Varios de los fallos V12–V23 podrían estar ya arreglados en `main` sin que lo sepamos; el siguiente video tendrá que grabarse con un APK compilado después de este pull.
+
+**Lección de método:** la fecha que recuerda una persona no gana a lo que se ve en el fotograma. Cuando las dos cosas no cuadran, se vuelve al video — y se mira en qué commit está la máquina que compiló.
 
 ### 2026-12-30 (tarde) — Creados `CLAUDE.md`, los dos agentes y el hook de sintaxis
 
