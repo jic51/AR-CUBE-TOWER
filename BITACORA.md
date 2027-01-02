@@ -400,7 +400,7 @@ P1–P6 son los flujos de la auditoría de seguridad, confirmados leyendo el có
 | Asignar textura a `TestAdConfig.texturaImagen` | Inspector |
 | ~~Asignar las **3 imágenes de estrella por separado**~~ | ✅ Ya no aplica: desde `2f12ac2` las estrellas se dibujan con `Painter2D` en `ResultadoUI.cs` y no dependen del Inspector |
 | Asignar `textoPrecioVida1` y `textoPrecioVidaPack` (el pack muestra "50" pero cuesta 120) | Inspector de `TiendaManager` |
-| **Commitear `Assets/Scripts/UI/ResultadoUI.cs.meta`**, que falta en el repositorio. Tiene que salir del Mac, no de la nube: Unity ya le generó allí un GUID y crear otro distinto aquí rompería cualquier referencia que lo use | `git add` desde el Mac |
+| ~~Commitear `Assets/Scripts/UI/ResultadoUI.cs.meta`~~ | ✅ Hecho el 2027-01-01 desde el Mac, commit `7981c90` |
 
 ### Pendiente — Publicación (2 de 7)
 
@@ -546,6 +546,28 @@ Mientras nada de eso pase, estos tres hallazgos **no son fallos pendientes** y n
 ---
 
 ## Sesiones
+
+### 2027-01-01 (noche) — El código compiló. Primera vez.
+
+**Lo importante de esta sesión no es un arreglo, es que por fin se cerró el agujero de verificación.** El usuario hizo el `git pull` en el Mac y abrió Unity con todo lo acumulado: cinco sesiones de código escrito a ciegas desde la nube, más los dos arreglos de hoy. **Nada en rojo en la Console.** Ni un error de compilación.
+
+Eso no cambia la regla de que aquí no hay Unity ni se puede dar nada por verificado. Cambia lo que se puede esperar de ella: escribiendo con cuidado, leyendo las APIs una a una antes de usarlas y cruzando las clases contra el USS, el código sale compilable.
+
+**Y destapó por qué los videos engañaban.** El pull imprimió `Updating 2f12ac2..5518f00`: el Mac estaba en el commit del **30 de septiembre**, tres meses atrás. Ver el análisis de V12.
+
+#### Lo que costó media sesión y no debería repetirse
+
+| Problema | Qué pasaba | Cómo se resolvió |
+|---|---|---|
+| No aparecía la carpeta | `find` desde `~` no sigue los enlaces de iCloud, y además **la carpeta no se llama `AR-CUBE-TOWER` sino `AR_Tower_Game`** | `mdfind -name BITACORA.md` |
+| `cd: too many arguments` | Se pegó un comentario mío (`← cambia la ruta`) como si fuera parte del comando | Culpa mía: nunca poner anotaciones en la línea de comando |
+| `Can not sign the application` | Unity **no guarda las contraseñas de la keystore en el proyecto**, las pide una vez por sesión | Reescribirlas en Publishing Settings |
+| `Username for 'https://github.com'` | GitHub no acepta contraseñas desde 2021 | Token clásico con permiso `repo` + `credential.helper osxkeychain` |
+| `Need to specify how to reconcile divergent branches` | Las dos máquinas habían empujado a `main` y git no elige solo | `git config --global pull.rebase false` |
+
+Todo eso queda escrito en `CLAUDE.md`, en *El repositorio en el Mac del usuario*, para no volver a gastar una sesión en ello.
+
+**Regla nueva que salió de aquí:** mientras el usuario esté subiendo desde el Mac, **desde la nube no se sube nada**. Un commit de aquí en mitad de su `push` se lo rechaza, y ya pasó dos veces seguidas esta noche.
 
 ### 2027-01-02 — Arreglo 2: el botón Anchor y la guía del setup
 

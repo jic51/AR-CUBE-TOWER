@@ -21,6 +21,17 @@ El objetivo es que la bitácora baste para retomar el proyecto desde cualquier m
 - **Verificar el push de verdad.** `git push` puede imprimir `Everything up-to-date` después de un fallo real, y ya pasó dos veces por causas distintas. La comprobación válida es comparar `git ls-remote origin main` contra `git rev-parse HEAD` **y mirar en qué rama se está**: si el contenedor se reinició, puede haber arrancado en otra rama.
 - **Si el pull toca `ProjectSettings/` o `Packages/`, cerrar Unity antes.** Unity los tiene en memoria y los reescribe al guardar; el pull se rechaza.
 - **Mensajes de commit:** en español, sin acentos ni eñes, cuerpo explicando el porqué y no solo el qué.
+- **No subir nada mientras el usuario está subiendo desde el Mac.** Las dos máquinas empujan a `main` y un commit de aquí en mitad de su `push` se lo rechaza. Esperar a que confirme.
+
+### El repositorio en el Mac del usuario
+
+Costó media sesión encontrarlo, así que queda escrito:
+
+- **La carpeta se llama `AR_Tower_Game`, no `AR-CUBE-TOWER`**, y vive en `/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_Tower_Game`. La ruta **tiene espacios**: cualquier comando que la use necesita comillas.
+- Un `find` desde `~` no la encuentra si Desktop está en iCloud, porque no sigue los enlaces. Lo que sí funciona: `mdfind -name BITACORA.md`.
+- En la misma carpeta padre está `SampleLayered1`, que es el proyecto del SDK de anuncios y tiene su propia bitácora. No confundirlos.
+- Ya está configurado allí: token de GitHub en el llavero (`credential.helper osxkeychain`) y `pull.rebase false`. No hace falta volver a explicarlo.
+- **El Mac llegó al 2027-01-01 con tres meses de retraso sobre `main`** (estaba en `2f12ac2`, del 30 de septiembre). Antes de dar por buena cualquier prueba en el teléfono, comprobar desde qué commit se compiló.
 
 ## Qué nunca va al repositorio
 
@@ -34,7 +45,7 @@ El objetivo es que la bitácora baste para retomar el proyecto desde cualquier m
 
 Lo que sí hay: `ffmpeg` (repaso de videos de juego), Node y Python (análisis estático).
 
-**El código escrito aquí sale sin compilar.** Hay que decirlo en cada entrega, y hay cinco sesiones de deuda acumulada por esto.
+**El código escrito aquí sale sin compilar.** Hay que decirlo en cada entrega, siempre. La deuda de cinco sesiones se saldó el 2027-01-01: todo lo acumulado pasó por Unity de una vez y **compiló limpio, sin un solo error**. Eso no cambia la regla — cambia lo que se puede esperar de ella si se trabaja con cuidado.
 
 ## Convenciones del código
 
