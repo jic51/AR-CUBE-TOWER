@@ -163,6 +163,64 @@ Quedan para otro día los dos que no se hicieron: el *hook* de sintaxis al guard
 
 ---
 
+## Plan acordado — dificultad, economía y viralidad (2027-01-02)
+
+**Este es el orden en que se va a trabajar.** Acordado con el usuario tras revisar el código real. No se pasa de un punto al siguiente sin haber cerrado el anterior, salvo que surja algo más urgente.
+
+| # | Tanda | Por qué va ahí |
+|---|---|---|
+| **1** | **Arreglar la economía**: quitar el cambio de gemas a monedas y revisar las vidas | Sin esto nada de lo demás funciona. Mientras 1 gema valga 100 monedas, nada de lo que se ponga a la venta con gemas se va a comprar |
+| **2** | **PLAY entra directo** al nivel que toca, y la lista se abre con un botón `Levels` en el menú y otro en la pantalla de victoria/derrota | Pequeño, y lo pidió el usuario. Un toque de más en la pantalla que más se usa |
+| **3** | **Progresión de cubos**: esconderlos y darlos por bloques, con aviso al descubrir cada uno | Los doce tipos **ya están implementados**. Es el mejor resultado por esfuerzo de toda la lista |
+| **4** | **Cartas de comodines**: desbloqueo permanente con gemas, recarga con monedas | Necesita el punto 1 hecho |
+| **5** | **Compartir imagen** de la torre con el récord | Viralidad, y es una décima parte del coste del vídeo |
+| **6** | **Compras reales (IAP)** | Necesita todo lo anterior y la app publicada en Play |
+
+### La regla que separa las dos monedas
+
+Decidida el 2027-01-02, responde a *"cómo usamos las gemas para que el usuario compre mejoras y no las use para comprar monedas"*:
+
+> **Gemas: desbloquear algo para siempre. Monedas: recargar lo que se gasta.**
+
+| | Gemas | Monedas |
+|---|---|---|
+| Qué compran | Desbloqueo permanente de un comodín o un cubo | Recargas de comodines, vidas, rescates |
+| De dónde salen | Logros y, más adelante, dinero real | Jugar, anuncios, bonus diario |
+| Se convierten en la otra | **Nunca** | — |
+
+### Progresión de cubos propuesta
+
+Los doce tipos (`Normal` `Piedra` `Plomo` `Plumas` `Hielo` `Fuego` `Gelatina` `Lava` `Hierba` `Agua` `Nube` `Bloqueo`) ya tienen física y comportamiento en el código: el fuego quema las plumas, el agua apaga el fuego, el hielo se derrite, la gelatina rebota. **No hay que crear ninguno.**
+
+| Niveles | Cubos nuevos | Qué enseña |
+|---|---|---|
+| 1–5 | Normal, Piedra | Apuntar y soltar |
+| 6–10 | Plomo, Plumas | El peso importa: uno aplasta, otro vuela |
+| 11–15 | Hielo, Gelatina | No todo se queda quieto |
+| 16–20 | Fuego, Agua | Los cubos se afectan entre sí |
+| 21–25 | Lava, Hierba | La lava derrite todo; la hierba ancla |
+| 26+ | Nube | El más difícil de colocar |
+
+`Bloqueo` ya está limitado al nivel 16 (`GruaController.TipoDisponible`): ese es el mecanismo a copiar, no hace falta inventar otro. Y `ConfigTipoCubo.descripcionJugador` ya existe en el código **y no se usa en ninguna parte** — es el texto del aviso al descubrir un cubo.
+
+### Comodines por bloques
+
+- **Niveles 1–6:** solo Snap Perfecto, que es con el que ya empieza el jugador (`comodinesInventario = { 1, 0, 0, 0 }`)
+- **Al ganar el 6:** aparece la carta de tiempo extra, que se desbloquea con gemas
+- **Al ganar el 12:** carta de Cubo de Plomo
+- **Al ganar el 18:** carta de Escudo
+
+Una vez desbloqueado, cada comodín se recarga con monedas a los precios que ya existen (50–80).
+
+### Sobre grabar pantalla para redes
+
+Dos caminos, y uno cuesta diez veces más:
+
+- **Vídeo real:** Android necesita `MediaProjection`, que es código nativo Java. Unity no lo trae. Implica un plugin, permisos que asustan al usuario y archivos de 20–40 MB. Semanas.
+- **Imagen compartible:** una tarjeta con la torre, los cubos, las estrellas y el récord, más el botón de compartir nativo. `ScreenCapture` ya viene en Unity. Días.
+
+**Se empieza por la imagen** (punto 5 del orden). El vídeo queda sin fecha.
+
 ## Estado global del proyecto
 
 ### Completado
@@ -386,6 +444,8 @@ Recopilado el 2026-10-11. Mucho de lo construido desde el 2026-09-22 ya se ha vi
 | P6 | Pulsar el **enlace del anunciante** en un anuncio | Abre el navegador; nada raro con esquemas que no sean http/https | 2026-09-21 |
 | P7 | Completar el **nivel 6 y luego el 7** por primera vez | El 6 da gema por "First clear"; el **7 ya no**. El 10 sí da "Block complete" | 2026-10-11 |
 | P8 | Dejar caer un cubo desde muy alto sobre la torre | No se destruye media torre en cascada (umbral de `CuboInteligente`) | pendiente desde el inicio |
+| P9 | Jugar con **una vida sola** hasta perderla, y esperar | Se regenera 1 cada 30 min. **Ojo: esto es V36** — son 48 vidas gratis al día y por eso nunca falta nada | 2027-01-02 |
+| P10 | Cambiar **gemas por monedas** en la tienda | Funciona, y ese es justo el problema (V33). Comprobar que existe el botón antes de quitarlo | 2027-01-02 |
 
 P1–P6 son los flujos de la auditoría de seguridad, confirmados leyendo el código pero nunca ejecutados. P7 es el corte de gemas de ayer.
 
@@ -569,6 +629,32 @@ Todo eso queda escrito en `CLAUDE.md`, en *El repositorio en el Mac del usuario*
 
 **Regla nueva que salió de aquí:** mientras el usuario esté subiendo desde el Mac, **desde la nube no se sube nada**. Un commit de aquí en mitad de su `push` se lo rechaza, y ya pasó dos veces seguidas esta noche.
 
+### 2027-01-02 (noche) — Verificado en el teléfono, y plan nuevo
+
+**Las tres tandas pendientes pasaron la prueba en dispositivo.** El usuario compiló desde el Mac y confirmó una a una:
+
+| Tanda | Qué se probó | Resultado |
+|---|---|---|
+| Arreglo 3 — pausa | Pausar durante el escaneo, volver sin perder la plataforma | ✅ |
+| Arreglo 4 — victoria | Estrellas, monedas volando, fondo sin cámara | ✅ |
+| Arreglo 5 — menú y ajustes | Menú, perfil, cambio de nombre, sonido que persiste, privacidad y términos, PLAY | ✅ |
+
+Segunda vez seguida que el código escrito desde la nube compila y funciona a la primera.
+
+**De la prueba salieron dos cambios de diseño,** los dos del usuario y los dos correctos:
+
+1. **PLAY debe entrar directo a jugar**, no a la lista de niveles. Yo había recomendado lo contrario comparándolo con Candy Crush, y el argumento no se sostiene: allí el mapa *es* el juego, aquí la lista es un trámite entre el jugador y la partida. Un toque de más en la pantalla que más se usa.
+2. **30 segundos de comodín es demasiado.** Al ir a comprobarlo resultó peor de lo que parecía: el nivel 1 dura 20 segundos, así que el comodín multiplica por 2,5 el tiempo del nivel. Baja a 5–10 segundos (V35).
+
+**Y una conversación de producto entera**, que quedó recogida en *Plan acordado — dificultad, economía y viralidad*. Lo que se encontró al revisar el código para responderla:
+
+- **Los doce tipos de cubo ya están implementados** y salen todos desde el nivel 1 (V34). La noticia buena disfrazada de problema: no hay que crear cubos, hay que esconderlos.
+- **El cambio de gemas por monedas anula la moneda premium** (V33).
+- **Ganar es más rentable que jugar** y las vidas se regeneran 48 veces al día (V36).
+- **No hay compras reales** en el proyecto (V37).
+
+**Nada de esto se ha tocado todavía.** El usuario pidió expresamente anotar y subir el plan sin implementar nada.
+
 ### 2027-01-02 — Arreglo 5: el menú principal y los ajustes
 
 **Con esto se cierra la migración de interfaz.** El menú era la última pantalla que seguía siendo la original, y la peor donde dejarla: es la primera que ve el jugador al abrir el juego, así que decidía cómo se percibe el producto entero.
@@ -736,6 +822,11 @@ Dos grabaciones reales del teléfono, 3:30 y 4:35, 1080×2340. **Son las primera
 | V16 | **Marca de agua "Development Build"** en todos los fotogramas | ajustes de build |
 | V17 | **El juego es mudo, confirmado por la pista de audio de la grabación: −91 dB de media y de máximo**, silencio digital. Ya no es "cero `AudioSource` en el código", es que no suena nada en el teléfono | tarea de código 1 |
 | V18 | ❌ **Mal visto, no es un fallo.** Se anotó que la notificación "First clear · New record" se salía por el borde derecho. Recortado el fotograma a resolución nativa el 2027-01-01, **el aviso cabe entero** y le sobran unos 30 px hasta el borde. Lo que engañó fue la animación de salida, que lo deja medio transparente | — |
+| V33 | 🔴 **El cambio de gemas por monedas rompe la economía entera.** `GEMAS_POR_CAMBIO_MONEDAS = 1` y `MONEDAS_POR_GEMA = 100`: el recurso escaso se convierte en el abundante, así que las gemas no son premium, son monedas con más pasos. Mientras exista, nada de lo que se venda con gemas se comprará. **Es el punto 1 del plan** | `EconomiaManager` |
+| V34 | 🔴 **Los doce tipos de cubo salen desde el nivel 1**, mezclados y sin explicación. `TipoDisponible()` solo limita `Bloqueo`. El jugador ve fuego, lava y hielo en su primera partida, así que no queda nada por descubrir en 40 niveles. **Es el punto 3 del plan** | `GruaController.TipoDisponible()` |
+| V35 | 🔴 **El comodín de tiempo da 30 segundos y el nivel 1 dura 20.** Multiplica por 2,5 el tiempo del nivel; en el 8 (45 s) lo sube dos tercios. El rescate también pone `tiempoRestante = 30f`. **Decidido el 2027-01-02: bajarlo a 5–10 segundos**, y revisar el rescate con el mismo criterio | `ComodinesManager:194`, `GameManager:979` |
+| V36 | 🔴 **Ganar es más rentable que jugar.** Un nivel da 50 monedas, perder cuesta 1 vida (50 monedas) y las vidas se regeneran solas cada 30 min: **48 gratis al día**. Nunca te quedas sin recursos, así que no hay ninguna decisión que tomar ni motivo para comprar nada. **Es el punto 1 del plan** | `EconomiaManager` |
+| V37 | **No hay compras reales.** No existe Unity IAP en el proyecto. Hace falta el paquete, los productos en Play Console, cuenta de pagos verificada y la app publicada al menos en pruebas internas — no se puede probar sin subirla. **Es el punto 6, el último** | — |
 | V31 | ✅ **El bonus diario se sumaba sin que se viera.** Encendía el header viejo solo para esa animación, y quedaba flotando sobre el menú con la tipografía antigua; si además era el primer arranque y el jugador no había jugado nunca, `HudUI` no existía todavía y nadie había dicho adónde volaban las monedas. **Corregido el 2027-01-02** | `MenuUI`, `GameManager` |
 | V32 | ✅ **El sonido volvía encendido en cada sesión.** Las preferencias solo se aplicaban en el `Start()` del panel de configuración viejo, que ya no se usa. **Corregido el 2027-01-02**: `AjustesUI.AplicarPreferencias()` desde `GameManager.Start()`, con las mismas claves de `PlayerPrefs` para no perder lo que el jugador ya había elegido | `AjustesUI`, `GameManager` |
 | V29 | ✅ **Las monedas de la victoria volaban a una esquina vacía.** `AnimadorMonedas` (uGUI) apunta al contador del header, que en la pantalla de resultado está oculto. Se desvió al chip del premio, pero ese es el punto de SALIDA, así que salían y entraban en el mismo sitio. **Corregido el 2027-01-02**: la anima `ResultadoUI` dentro de su propio panel | `ResultadoUI`, `GameManager` |
