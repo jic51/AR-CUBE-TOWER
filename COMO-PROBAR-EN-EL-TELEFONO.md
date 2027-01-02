@@ -1,151 +1,144 @@
-# Cómo probar el juego en el teléfono
+# Cómo traer los cambios y probar el juego en el teléfono
 
-Guía paso a paso. No hace falta saber programar ni usar la consola.
+La rutina de siempre, desde el Mac. Son tres pasos y no hace falta saber programar.
 
-**Carpeta del proyecto en esta computadora:**
-`C:\Users\remod\OneDrive\Documents\JoseCastro\APPS\AR-CUBE-TOWER`
+**Carpeta del proyecto:**
+`/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_Tower_Game`
 
----
-
-## Por qué falló el intento del 2026-09-21
-
-El juego **sí se compiló bien**. Lo único que falló fue copiarlo al teléfono.
-
-El teléfono tiene instalada una versión vieja del juego. Android se negó a reemplazarla porque la versión nueva viene "firmada" con una llave distinta a la vieja. Android hace esto a propósito: es lo que impide que un desconocido publique una actualización falsa de una app que no es suya.
-
-No se puede convencer a Android de lo contrario. Pero sí se puede rodear el problema, y de paso aplicamos un cambio que ya estaba pendiente.
+La carpeta se llama `AR_Tower_Game`, **no** `AR-CUBE-TOWER`. En la misma carpeta padre está `SampleLayered1`, que es otro proyecto distinto (el del SDK de anuncios). No los confundas.
 
 ---
 
-## La solución: 5 pasos
+## Paso 1 — Traer los cambios
 
-Al hacer esto, el juego pasa a tener un nombre interno nuevo (`io.github.jic51.arcubetower` en vez de `com.unity.jc.ARTowerGame`). Para el teléfono será **una aplicación distinta**, así que se instalará sin pelearse con la vieja. La vieja se queda ahí, sin molestar, y se puede borrar cuando se quiera.
-
-### Paso 1 — Cerrar Unity del todo
-
-Cierra la ventana del editor de Unity **y también Unity Hub**.
-
-Esto no es opcional. Unity guarda la configuración del proyecto en su memoria y la vuelve a escribir en el disco al cerrarse. Si está abierto mientras llega el cambio del paso 2, Unity lo borra sin avisar. **Esto fue lo que pasó la vez anterior.**
-
-### Paso 2 — Traer el cambio desde GitHub
-
-Elige la forma que ya uses:
-
-**Si usas GitHub Desktop:**
-
-1. Abre GitHub Desktop
-2. Arriba, asegúrate de que el repositorio seleccionado sea `AR-CUBE-TOWER`
-3. Pulsa el botón **Fetch origin**
-4. Ese mismo botón cambiará a **Pull origin** — púlsalo
-
-**Si prefieres escribir el comando:**
-
-1. Abre el Explorador de archivos en `C:\Users\remod\OneDrive\Documents\JoseCastro\APPS\AR-CUBE-TOWER`
-2. Haz clic derecho sobre un espacio vacío dentro de la carpeta
-3. Elige **Abrir en Terminal** (en Windows 11) o **Abrir ventana de PowerShell aquí** (en Windows 10, manteniendo Shift al hacer clic derecho)
-4. Escribe esto y pulsa Enter:
+Abre la Terminal (Cmd + Espacio, escribe `Terminal`, Enter) y pega esto tal cual, de una vez:
 
 ```
-git pull
+cd "/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_Tower_Game" && git pull
 ```
 
-Debe aparecer un texto que mencione `ProjectSettings.asset`. Si sale un mensaje de error, busca tu caso abajo.
+Las comillas son obligatorias: la ruta tiene espacios y sin ellas la Terminal entiende tres carpetas distintas.
 
-#### Si sale «Your local changes would be overwritten by merge»
+**Lo que debe salir:** una lista de archivos con flechitas `|` y números, y al final algo como `15 files changed`.
 
-El mensaje completo se parece a este:
+Si sale otra cosa, busca tu caso en «Si algo falla» al final.
 
-```
-error: Your local changes to the following files would be overwritten by merge:
-        ProjectSettings/ProjectSettings.asset
-Please commit your changes or stash them before you merge.
-Aborting
-```
+### ¿Hay que cerrar Unity antes?
 
-**Qué significa:** Unity reescribió la configuración del proyecto en esta computadora, y git no quiere borrar ese trabajo sin permiso. No es un fallo, es una protección.
-
-**Qué hacer.** Primero asegúrate de que Unity esté cerrado de verdad — si sigue abierto, volverá a escribir el archivo y estaremos igual. Después, en la misma terminal:
+Solo si el cambio toca la **configuración del proyecto**. Para saberlo, antes del `git pull`:
 
 ```
-git stash
+cd "/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_Tower_Game" && git fetch && git diff --name-only HEAD origin/main
 ```
 
-Esto guarda los cambios locales en un cajón aparte y deja la carpeta limpia. **No se borra nada:** siguen recuperables. Ahora sí:
+Si en esa lista aparece algo que empieza por `ProjectSettings/` o `Packages/`, **cierra Unity y Unity Hub** antes de hacer el `git pull`. Si solo aparecen cosas que empiezan por `Assets/`, puedes dejar Unity abierto.
 
-```
-git pull
-```
+El motivo: Unity tiene esos archivos en memoria y los reescribe al guardar, así que el pull se rechaza o el cambio se pierde sin avisar.
 
-Para ver qué fue lo que se guardó en el cajón:
+---
 
-```
-git stash show -p
-```
+## Paso 2 — Dejar que Unity compile
 
-Y si algún día hiciera falta recuperarlo, `git stash pop` lo devuelve.
+Vuelve a la ventana de Unity y haz clic en ella. Unity detecta los archivos nuevos solo y empieza a compilar: abajo a la derecha sale una ruedita girando.
 
-### Paso 3 — Abrir Unity y comprobar que el cambio llegó
+Espera a que la ruedita desaparezca.
 
-1. Abre Unity y carga el proyecto
-2. En el menú de arriba: **Edit → Project Settings**
-3. En la lista de la izquierda, elige **Player**
-4. Busca la fila de pestañas con iconos y pulsa el del **robot de Android**
-5. Despliega la sección **Other Settings**
-6. Dentro, busca el apartado **Identification** y la casilla **Package Name**
+**Ahora mira la Console** (pestaña abajo, junto a Project). Si no la ves: menú **Window → General → Console**.
 
-**Debe decir exactamente:**
+- **Nada en rojo** → perfecto, sigue al paso 3
+- **Algo en rojo** → copia el texto completo y mándamelo. No sigas: con un error de compilación el juego se instala con la versión anterior y parece que los cambios no llegaron
 
-```
-io.github.jic51.arcubetower
-```
+Los avisos en amarillo no importan.
 
-Si sigue diciendo `com.unity.jc.ARTowerGame`, el cambio no llegó. En ese caso escríbelo a mano en esa casilla y pulsa Enter — funciona igual.
+---
 
-### Paso 4 — Compilar e instalar
+## Paso 3 — Compilar e instalar
 
-1. Conecta el teléfono a la computadora por cable USB
-2. Desbloquea la pantalla del teléfono y déjala encendida
+1. Conecta el teléfono por cable USB
+2. Desbloquea la pantalla y déjala encendida
 3. En Unity: **File → Build Profiles**
+4. Comprueba que esté seleccionada **Android**
+5. Pulsa **Build And Run**
 
-   *(En Unity 6 se llama así. En versiones anteriores era "Build Settings".)*
+Cuando termine, **el juego arranca solo en el teléfono**. No hay que buscarlo.
 
-4. Comprueba que en la lista de plataformas esté seleccionada **Android**
-5. Pulsa el botón **Build And Run**
-6. Te pedirá dónde guardar el archivo. Ponle un nombre nuevo, por ejemplo `AR-CUBE-TOWER-v2`, para no confundirlo con el anterior
-
-Ahora hay que esperar. La primera compilación tardó 20 minutos; esta debería ser algo más rápida.
-
-### Paso 5 — Comprobar
-
-Cuando termine, **el juego arranca solo en el teléfono**. No hay que buscarlo ni abrirlo a mano.
-
-Si en lugar de eso sale una ventana de error en Unity: copia el texto completo y mándalo.
+La primera compilación del día tarda bastante; las siguientes son más rápidas.
 
 ---
 
-## Qué probar una vez que arranque
+## Si algo falla
 
-La lista viva está en la bitácora, en **Pendiente — Pruebas en dispositivo**, y se actualiza según se va construyendo.
+### «Can not sign the application» / «please provide passwords»
 
-Son flujos que **no aparecen jugando normal**: hay que provocarlos a propósito. Casi todos tocan dinero o anuncios, que es donde un fallo cuesta caro. Jugar un rato no los cubre, por eso siguen sin validar aunque el juego se haya probado mucho.
+Unity **no guarda las contraseñas de la keystore en el proyecto**, las pide una vez por sesión. No es un fallo, es a propósito: si las guardara, estarían en el disco en texto plano.
 
-Si alguno no se comporta como dice la bitácora, anótalo y lo revisamos.
+1. **Edit → Project Settings → Player**
+2. Pestaña del robot de **Android**
+3. Despliega **Publishing Settings**
+4. Marca **Custom Keystore** si no lo está
+5. Escribe la contraseña de la keystore y la del alias
 
----
+Hay que repetirlo cada vez que cierras y vuelves a abrir Unity.
 
-## Cosas que NO hay que hacer ahora
+### «Username for 'https://github.com'»
 
-- **No** hace falta desinstalar la app vieja. Con el nombre interno nuevo ya no estorba
-- **No** uses la consola ni `adb` si no te resulta cómodo. Los 5 pasos de arriba no lo necesitan
+GitHub no acepta contraseñas desde 2021. Esto ya está configurado en el Mac (token en el llavero), así que si vuelve a salir es que el token caducó. Avísame y lo resolvemos.
 
----
+### «Your local changes would be overwritten by merge»
 
-## Si el teléfono no aparece
+Unity reescribió algún archivo en el Mac y git no quiere borrar ese trabajo sin permiso. No es un fallo, es una protección.
 
-Si Unity dice que no encuentra ningún dispositivo:
+Primero cierra Unity de verdad. Luego:
+
+```
+cd "/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_Tower_Game" && git stash && git pull
+```
+
+`git stash` guarda esos cambios en un cajón aparte; no se borra nada. Para ver qué guardó: `git stash show -p`. Para recuperarlo: `git stash pop`.
+
+### El juego se instala pero sigue igual que antes
+
+Casi siempre es una de dos:
+
+1. **Había un error rojo en la Console** y Unity compiló con la versión anterior del código. Vuelve al paso 2
+2. **El `git pull` no llegó a ejecutarse.** Comprueba en qué punto estás:
+
+```
+cd "/Users/jicv_91/Desktop/Jose Projects/Unity Projects/AR_Tower_Game" && git log --oneline -1
+```
+
+Mándame lo que salga y te digo si está al día.
+
+### El teléfono no aparece en Unity
 
 1. En el teléfono: **Ajustes → Acerca del teléfono**
-2. Toca **7 veces seguidas** sobre **Número de compilación**. Aparecerá un aviso de que ya eres desarrollador
+2. Toca **7 veces** sobre **Número de compilación**
 3. Vuelve a **Ajustes → Sistema → Opciones de desarrollador**
 4. Activa **Depuración por USB**
-5. Desconecta y vuelve a conectar el cable. En el teléfono saldrá una ventana preguntando si autorizas a esta computadora — acepta y marca la casilla de recordar
+5. Desconecta y reconecta el cable. En el teléfono sale una ventana pidiendo autorización: acepta y marca recordar
+
+---
+
+## Cuándo hace falta compilar
+
+**Cada vez que se cierra una tanda de arreglos.** Desde la nube no hay Unity, ni compilador, ni Android SDK: el código sale revisado pero **sin compilar**, y la única verificación real es el teléfono.
+
+No hace falta una compilación por arreglo. Se pueden acumular varias tandas y probarlas juntas, que además aprovecha mejor los 20 minutos de espera. Lo que no conviene es acumular demasiadas: si algo se rompe, con cinco tandas encima cuesta mucho más saber cuál fue.
+
+La regla práctica: **compilar cuando te lo pida, o cuando lleves dos o tres tandas sin probar.**
+
+---
+
+## Qué probar ahora
+
+La lista viva está en la bitácora, en **Pendiente — Pruebas en dispositivo**.
+
+Hay flujos que **no salen jugando normal** y hay que provocarlos a propósito. Casi todos tocan dinero o anuncios, que es donde un fallo cuesta caro.
+
+---
+
+## Historia
+
+La computadora anterior era un Windows en `C:\Users\remod\...`. El 2026-09-21 falló una instalación porque el teléfono tenía una versión firmada con otra llave; se resolvió cambiando el nombre interno de la app a `io.github.jic51.arcubetower`, que es el definitivo e irreversible desde la primera subida a Play. Ese problema no se puede repetir.
+
+El Mac llegó al 2027-01-01 con tres meses de retraso sobre `main`: estaba en el commit del 30 de septiembre. De ahí el paso 1.
