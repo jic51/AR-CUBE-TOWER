@@ -958,21 +958,28 @@
     white-space: normal;
 }
 
+/* Rectángulo de esquinas suaves, no una píldora: con 140 px de alto y casi
+   todo el ancho, el radio completo lo convertía en un óvalo. Y verde, no
+   dorado: aquí la acción es "confirmar y empezar", no "esto cuesta dinero". */
 .setup__anclar {
     position: absolute;
-    left: 90px;
-    right: 90px;
-    bottom: 180px;
-    height: 140px;
+    left: 110px;
+    right: 110px;
+    bottom: 190px;
+    height: 116px;
     margin: 0;
     padding: 0;
-    font-size: var(--texto-l);
+    font-size: var(--texto-m);
     -unity-font-style: bold;
-    letter-spacing: 3px;
-    color: var(--color-tinta);
-    background-color: var(--color-oro);
-    border-width: 0;
-    border-radius: var(--radio-pildora);
+    letter-spacing: 4px;
+    color: var(--color-fondo);
+    background-color: var(--color-exito);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.30);
+    border-radius: var(--radio-m);
 }
 
-.setup__anclar:active { background-color: rgb(232, 176, 56); }
+.setup__anclar:active {
+    background-color: rgb(118, 196, 78);
+    border-color: rgba(255, 255, 255, 0.55);
+}
